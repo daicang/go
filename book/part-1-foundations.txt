@@ -1,0 +1,10 @@
+                                                           Part 1
+
+                                             Foundations
+
+
+W       hat is machine learning? What is the game of Go, and why was it such an
+important milestone for game AI? How is teaching a computer to play Go differ-
+ent from teaching it to play chess or checkers?
+    In this part, we answer all those questions, and you’ll build a flexible Go
+game logic library that will provide a foundation for the rest of the book.

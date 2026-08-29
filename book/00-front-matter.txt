@@ -1,0 +1,978 @@
+          MANNING
+
+
+
+
+Max Pumperla
+Kevin Ferguson
+Foreword by Thore Graepel
+Save 35% at manning.com!
+Use the code humble535 at checkout to save on your first
+purchase at manning.com.
+
+
+Manning publishes high-quality books and courses for
+technology professionals. Here are a few Manning advantages:
+Early access
+Don’t wait to start learning! In MEAP, the Manning Early
+Access Program, you read books while they’re being written.
+
+Access anywhere with liveBook
+The Manning liveBook platform provides instant browser-
+based access to our content.
+
+Beyond books
+Cutting edge liveProjects, liveAudio, and liveVideo courses give
+you new ways to learn. Only available at manning.com
+
+Impeccable quality
+We believe in excellence. Our customers tell us we produce
+the highest quality content you can buy.
+
+Exclusive eBooks
+Manning eBooks are only available from manning.com. You
+won’t find them anywhere else.
+
+
+
+
+          Shop now at manning.com
+
+
+
+                                                                   Register to get exclusive
+                                                                     offers and updates!
+Deep Learning and the Game of Go
+     Deep Learning
+and the Game of Go
+
+
+           MAX PUMPERLA
+      AND KEVIN FERGUSON
+
+
+
+
+               MANNING
+               Shelter Island
+For online information and ordering of this and other Manning books, please visit
+www.manning.com. The publisher offers discounts on this book when ordered in quantity.
+For more information, please contact
+      Special Sales Department
+      Manning Publications Co.
+      20 Baldwin Road
+      PO Box 761
+      Shelter Island, NY 11964
+      Email: orders@manning.com
+
+
+©2019 by Manning Publications Co. All rights reserved.
+
+
+No part of this publication may be reproduced, stored in a retrieval system, or transmitted, in
+any form or by means electronic, mechanical, photocopying, or otherwise, without prior written
+permission of the publisher.
+
+
+Many of the designations used by manufacturers and sellers to distinguish their products are
+claimed as trademarks. Where those designations appear in the book, and Manning
+Publications was aware of a trademark claim, the designations have been printed in initial caps
+or all caps.
+
+
+Recognizing the importance of preserving what has been written, it is Manning’s policy to have
+the books we publish printed on acid-free paper, and we exert our best efforts to that end.
+Recognizing also our responsibility to conserve the resources of our planet, Manning books are
+printed on paper that is at least 15 percent recycled and processed without the use of elemental
+chlorine.
+
+
+
+
+      Manning Publications Co.                    Development editor: Jenny Stout
+      20 Baldwin Road                    Technical development editor: Charles Feduke
+      PO Box 761                                         Review editor: Ivan Martinović
+      Shelter Island, NY 11964                           Project editor: Lori Weidert
+                                                           Copyeditor: Sharon Wilkey
+                                                          Proofreader: Michelle Melani
+                                               Technical proofreader: Tanya Wilke
+                                                            Typesetter: Gordan Salinovic
+                                                       Cover designer: Marija Tudor
+
+
+
+
+ISBN 9781617295324
+Printed in the United States of America
+1 2 3 4 5 6 7 8 9 10 – SP – 23 22 21 20 19 18
+To Anne, it’s all for you.
+                             —Max
+
+
+
+         To Ian
+                         —Kevin
+                                                      brief contents
+PART 1 FOUNDATIONS..................................................................1
+                     1   ■   Toward deep learning: a machine-learning
+                             introduction 3
+                     2   ■   Go as a machine-learning problem 18
+                     3   ■   Implementing your first Go bot 29
+
+PART 2 MACHINE LEARNING AND GAME AI.....................................55
+                     4   ■   Playing games with tree search 57
+                     5   ■   Getting started with neural networks 85
+                     6   ■   Designing a neural network for Go data 116
+                     7   ■   Learning from data: a deep-learning bot 148
+                     8   ■   Deploying bots in the wild 178
+                     9   ■   Learning by practice: reinforcement learning 200
+                    10   ■   Reinforcement learning with policy gradients 218
+                    11   ■   Reinforcement learning with value methods 233
+                    12   ■   Reinforcement learning with actor-critic methods 247
+
+
+
+
+                                          vii
+viii                                 BRIEF CONTENTS
+
+
+
+PART 3 GREATER THAN THE SUM OF ITS PARTS..............................263
+                 13   ■   AlphaGo: Bringing it all together 265
+                 14   ■   AlphaGo Zero: Integrating tree search with reinforcement
+                          learning 289
+                                                                             contents
+               foreword xvii
+               preface xix
+               acknowledgments xxi
+               about this book xxii
+               about the authors xxvii
+               about the cover illustration   xxviii
+
+
+PART 1 FOUNDATIONS ........................................................1
+
+       1    Toward deep learning: a machine-learning introduction
+              1.1    What is machine learning?          4
+                         How does machine learning relate to AI?   6   ■
+                                                                                          3
+
+                                                                           What you can and
+                         can’t do with machine learning 7
+              1.2    Machine learning by example            7
+                         Using machine learning in software applications 10 Supervised
+                                                                                 ■
+
+
+
+                         learning 12 Unsupervised learning 13 Reinforcement
+                                          ■                            ■
+
+
+
+                         learning 13
+              1.3    Deep learning            14
+              1.4    What you’ll learn in this book         16
+              1.5    Summary         16
+
+
+
+                                                   ix
+x                                            CONTENTS
+
+
+
+
+      2    Go as a machine-learning problem
+            2.1   Why games?        18
+                                                                    18
+
+            2.2   A lightning introduction to the game of Go                          19
+                    Understanding the board 19 Placing and capturing stones 20
+                                                            ■
+
+
+
+                    Ending the game and counting 21 Understanding ko 22 ■
+
+
+
+
+            2.3   Handicaps        23
+            2.4   Where to learn more              23
+            2.5   What can we teach a machine? 24
+                    Selecting moves in the opening 24 Searching game states 24
+                                                                    ■
+
+
+
+                    Reducing the number of moves to consider 25 Evaluating game
+                                                                             ■
+
+
+
+                    states 25
+            2.6   How to measure your Go AI’s strength                      26
+                    Traditional Go ranks          26   ■
+                                                           Benchmarking your Go AI          27
+            2.7   Summary      27
+
+
+      3    Implementing your first Go bot
+            3.1   Representing a game of Go in Python
+                                                            29
+                                                                            30
+                    Implementing the Go board 33 Tracking connected groups of stones in
+                                                                ■
+
+
+
+                    Go: strings 33 Placing and capturing stones on a Go board 34
+                                        ■
+
+
+
+
+            3.2   Capturing game state and checking for illegal moves                             37
+                    Self-capture   38    ■
+                                             Ko   39
+            3.3   Ending a game 40
+            3.4   Creating your first bot: the weakest Go AI imaginable                           42
+            3.5   Speeding up game play with Zobrist hashing 46
+            3.6   Playing against your bot                 51
+            3.7   Summary      53
+
+PART 2 MACHINE LEARNING AND GAME AI ...........................55
+
+      4    Playing games with tree search
+            4.1   Classifying games          58
+                                                            57
+
+            4.2   Anticipating your opponent with minimax search                             59
+            4.3   Solving tic-tac-toe: a minimax example 62
+            4.4   Reducing search space with pruning 65
+                    Reducing search depth with position evaluation               67   ■
+                                                                                          Reducing
+                    search width with alpha-beta pruning 70
+                        CONTENTS                                                                       xi
+
+
+     4.5   Evaluating game states with Monte Carlo tree search                              73
+             Implementing Monte Carlo tree search in Python 76 How to             ■
+
+
+
+             select which branch to explore 79 Applying Monte Carlo tree
+                                                     ■
+
+
+
+             search to Go 82
+     4.6   Summary      83
+
+
+5   Getting started with neural networks
+     5.1   A simple use case: classifying handwritten digits
+             The MNIST data set of handwritten digits
+                                                              85
+
+                                                                      87   ■
+                                                                                      86
+                                                                               MNIST data
+             preprocessing 87
+     5.2   The basics of neural networks                 94
+             Logistic regression as simple artificial neural network 94
+             Networks with more than one output dimension 94
+     5.3   Feed-forward networks        95
+     5.4   How good are our predictions? Loss functions and
+           optimization 98
+             What is a loss function? 98 Mean squared error 99 Finding
+                                             ■                                        ■
+
+
+
+             minima in loss functions 100 Gradient descent to find
+                                                 ■
+
+
+
+             minima 101 Stochastic gradient descent for loss functions 102
+                              ■
+
+
+
+             Propagating gradients back through your network 104
+     5.5   Training a neural network step-by-step in Python                               106
+             Neural network layers in Python 107 Activation layers in neural
+                                                              ■
+
+
+
+             networks 108 Dense layers in Python as building blocks for feed-forward
+                                  ■
+
+
+
+             networks 109 Sequential neural networks with Python 111
+                                  ■
+
+
+
+             Applying your network handwritten digit classification 113
+     5.6   Summary      115
+
+
+6   Designing a neural network for Go data
+     6.1   Encoding a Go game position for neural networks
+                                                                      116
+                                                                                           118
+     6.2   Generating tree-search games as network training data                                 121
+     6.3   Using the Keras deep-learning library                       124
+             Understanding Keras design principles 124 Installing the Keras
+                                                                       ■
+
+
+
+             deep-learning library 125 Running a familiar first example with
+                                         ■
+
+
+
+             Keras 125 Go move prediction with feed-forward neural networks
+                          ■
+
+
+
+             in Keras 127
+     6.4   Analyzing space with convolutional networks                           131
+             What convolutions do intuitively 131 Building convolutional
+                                                                  ■
+
+
+
+             neural networks with Keras 135 Reducing space with pooling
+                                                     ■
+
+
+
+             layers 136
+xii                                     CONTENTS
+
+
+
+           6.5   Predicting Go move probabilities                 138
+                   Using the softmax activation function in the last layer               138
+                   Cross-entropy loss for classification problems 139
+           6.6   Building deeper networks with dropout and rectified linear
+                 units 141
+                   Dropping neurons for regularization         141   ■
+                                                                         The rectified linear
+                   unit activation function 142
+           6.7   Putting it all together for a stronger Go move-prediction
+                 network 143
+           6.8   Summary      147
+
+
+      7   Learning from data: a deep-learning bot
+           7.1   Importing Go game records
+                   The SGF file format 150     ■
+                                                         150
+                                                                     148
+
+                                                   Downloading and replaying Go game
+                   records from KGS 151
+           7.2   Preparing Go data for deep learning                     152
+                   Replaying a Go game from an SGF record 152 Building a Go    ■
+
+
+
+                   data processor 154 Building a Go data generator to load data
+                                         ■
+
+
+
+                   efficiently 161 Parallel Go data processing and generators 163
+                                    ■
+
+
+
+
+           7.3   Training a deep-learning model on human game-play
+                 data 164
+           7.4   Building more-realistic Go data encoders                          168
+           7.5   Training efficiently with adaptive gradients                       171
+                   Decay and momentum in SGD 171 Optimizing neural
+                                                              ■
+
+
+
+                   networks with Adagrad 172 Refining adaptive gradients
+                                                    ■
+
+
+
+                   with Adadelta 173
+           7.6   Running your own experiments and evaluating
+                 performance 174
+                   A guideline to testing architectures and hyperparameters 174
+                   Evaluating performance metrics for training and test data 176
+           7.7   Summary      177
+
+
+      8   Deploying bots in the wild
+           8.1
+                                             178
+                 Creating a move-prediction agent from a deep neural
+                 network 179
+           8.2   Serving your Go bot to a web frontend 182
+                   An end-to-end Go bot example         184
+                         CONTENTS                                                           xiii
+
+
+      8.3   Training and deploying a Go bot in the cloud                            186
+      8.4   Talking to other bots: the Go Text Protocol                        186
+      8.5   Competing against other bots locally                 189
+              When a bot should pass or resign       189   ■
+                                                               Let your bot play against
+              other Go programs 190
+      8.6   Deploying a Go bot to an online Go server                         195
+              Registering a bot at the Online Go Server        199
+      8.7   Summary      199
+
+
+9    Learning by practice: reinforcement learning 200
+      9.1   The reinforcement-learning cycle 201
+      9.2   What goes into experience? 203
+      9.3   Building an agent that can learn               206
+              Sampling from a probability distribution 207 Clipping a ■
+
+
+
+              probability distribution 208 Initializing an agent 209
+                                             ■
+
+
+
+              Loading and saving your agent from disk 209 Implementing    ■
+
+
+
+              move selection 211
+      9.4   Self-play: how a computer program practices                         212
+              Representing experience data    212    ■
+                                                         Simulating games            215
+      9.5   Summary      217
+
+
+10   Reinforcement learning with policy gradients
+     10.1   How random games can identify good decisions
+                                                                              218
+                                                                                     219
+     10.2   Modifying neural network policies with gradient descent                        223
+     10.3   Tips for training with self-play         226
+              Evaluating your progress 227 Measuring small differences in
+                                                 ■
+
+
+
+              strength 227 Tuning a stochastic gradient descent (SGD)
+                               ■
+
+
+
+              optimizer 228
+     10.4   Summary      232
+
+
+11   Reinforcement learning with value methods
+     11.1   Playing games with Q-learning 234
+                                                                      233
+
+     11.2   Q-learning with Keras       238
+              Building two-input networks in Keras 238 Implementing the
+                                                                  ■
+
+
+
+              e-greedy policy with Keras 242 Training an action-value
+                                                 ■
+
+
+
+              function 245
+     11.3   Summary      246
+xiv                                      CONTENTS
+
+
+
+
+      12   Reinforcement learning with actor-critic methods
+           12.1   Advantage tells you which decisions are important
+                    What is advantage?     248   ■
+                                                        Calculating advantage during
+                                                                                       247
+                                                                                             248
+
+                    self-play 251
+           12.2   Designing a neural network for actor-critic learning 252
+           12.3   Playing games with an actor-critic agent                 254
+           12.4   Training an actor-critic agent from experience data                            255
+           12.5   Summary     261
+
+PART 3 GREATER THAN THE SUM OF ITS PARTS....................263
+
+      13   AlphaGo: Bringing it all together
+           13.1   Training deep neural networks for AlphaGo
+                                                              265
+
+                    Network architectures in AlphaGo 268 The AlphaGo board
+                                                                     ■
+                                                                                     268
+
+                    encoder 270 Training AlphaGo-style policy networks 273
+                                   ■
+
+
+
+
+           13.2   Bootstrapping self-play from policy networks                       275
+           13.3   Deriving a value network from self-play data                       276
+           13.4   Better search with policy and value networks                       277
+                    Using neural networks to improve Monte Carlo rollouts 277
+                    Tree search with a combined value function 279 Implementing  ■
+
+
+
+                    AlphaGo’s search algorithm 281
+           13.5   Practical considerations for training your own AlphaGo                               287
+           13.6   Summary     288
+
+
+      14   AlphaGo Zero: Integrating tree search with reinforcement
+           learning 289
+           14.1   Building a neural network for tree search                  290
+           14.2   Guiding tree search with a neural network 292
+                    Walking down the tree 295           ■
+                                                            Expanding the tree       298
+                    Selecting a move 300
+           14.3   Training   301
+           14.4   Improving exploration with Dirichlet noise 305
+           14.5   Modern techniques for deeper neural networks                             307
+                    Batch normalization    307      ■
+                                                        Residual networks        308
+                           CONTENTS                                         xv
+
+
+     14.6    Exploring additional resources   308
+     14.7    Wrapping up         309
+     14.8    Summary       309
+appendix A   Mathematical foundations 311
+appendix B   The backpropagation algorithm 318
+appendix C   Go programs and servers 323
+appendix D   Training and deploying bots by using Amazon Web Services 326
+appendix E   Submitting a bot to the Online Go Server 335
+             index   341
+                                                                 foreword
+For us, the members of the AlphaGo team, the AlphaGo story was the adventure of a
+lifetime. It began, as many great adventures do, with a small step—training a simple
+convolutional neural network on records of Go games played by strong human play-
+ers. This led to pivotal breakthroughs in the recent development of machine learning,
+as well as a series of unforgettable events, including matches against the formidable
+Go professionals Fan Hui, Lee Sedol, and Ke Jie. We’re proud to see the lasting
+impact of these matches on the way Go is played around the world, as well as their role
+in making more people aware of, and interested in, the field of artificial intelligence.
+    But why, you might ask, should we care about games? Just as children use games to
+learn about aspects of the real world, so researchers in machine learning use them to
+train artificial software agents. In this vein, the AlphaGo project is part of DeepMind’s
+strategy to use games as simulated microcosms of the real world. This helps us study
+artificial intelligence and train learning agents with the goal of one day building gen-
+eral purpose learning systems capable of solving the world’s most complex problems.
+     AlphaGo works in a way that is similar to the two modes of thinking that Nobel
+laureate Daniel Kahnemann describes in his book on human cognition, Thinking Fast
+and Slow. In the case of AlphaGo, the slow mode of thinking is carried out by a planning
+algorithm called Monte Carlo Tree Search, which plans from a given position by expanding
+the game tree that represents possible future moves and counter moves. But with
+roughly 10^170 (1 followed by 170 0s) many possible Go positions, searching through
+every sequence of a game proves impossible. To get around this and to reduce the size
+of the search space, we paired the Monte Carlo Tree Search with a deep learning
+
+
+
+                                      xvii
+xviii                                         FOREWORD
+
+
+
+        component—two neural networks trained to estimate how likely each side is to win, and
+        what the most promising moves are.
+            A later version, AlphaZero, uses principles of reinforcement learning to play entirely
+        against itself, eliminating the need for any human training data. It learned from
+        scratch the game of Go (as well as chess and shogi), often discovering (and later dis-
+        carding) many strategies developed by human players over hundreds of years and cre-
+        ating many of its own unique strategies along the way.
+            Over the course of this book, Max Pumperla and Kevin Ferguson take you on this
+        fascinating journey from AlphaGo through to its later extensions. By the end, you will
+        not only understand how to implement an AlphaGo-style Go engine, but you will also
+        have great practical understanding of some of the most important building blocks of
+        modern AI algorithms: Monte Carlo Tree Search, deep learning, and reinforcement
+        learning. The authors have carefully tied these topics together, using the game of Go
+        as an exciting and accessible running example. As an aside, you will have learned the
+        basics of one of the most beautiful and challenging games ever invented.
+            Furthermore, the book empowers you from the beginning to build a working Go
+        bot, which develops over the course of the book, from making entirely random moves
+        to becoming a sophisticated self-learning Go AI. The authors take you by the hand,
+        providing both excellent explanations of the underlying concepts, as well as execut-
+        able Python code. They do not hesitate to dive into the necessary details of topics like
+        data formats, deployment, and cloud computing necessary for you to actually get your
+        Go bot to work and play.
+            In summary, Deep Learning and the Game of Go is a highly readable and engaging
+        introduction to modern artificial intelligence and machine learning. It succeeds in
+        taking what has been described as one of the most exciting milestones in artificial
+        intelligence and transforming it into an enjoyable first course in the subject. Any
+        reader who follows this path will be equipped to understand and build modern AI sys-
+        tems, with possible applications in all those situations that require a combination of
+        “fast” pattern matching and “slow” planning. That is, the thinking fast and slow
+        required for basic cognition.
+                                                —THORE GRAEPEL, RESEARCH SCIENTIST, DEEPMIND,
+                                                  ON BEHALF OF THE ALPHAGO TEAM AT DEEPMIND
+                                                                         preface
+When AlphaGo hit the news in early 2016, we were extremely excited about this
+groundbreaking advancement in computer Go. At the time, it was largely conjectured
+that human-level artificial intelligence for the game of Go was at least 10 years in the
+future. We followed the games meticulously and didn’t shy away from waking up early
+or staying up late to watch the broadcasted games live. Indeed, we had good company—
+millions of people around the globe were captivated by the games against Fan Hui, Lee
+Sedol, and later Ke Jie and others.
+    Shortly after the emergence of AlphaGo, we picked up work on a little open source
+library we coined BetaGo (see http://github.com/maxpumperla/betago), to see if
+we could implement some of the core mechanisms running AlphaGo ourselves. The
+idea of BetaGo was to illustrate some of the techniques behind AlphaGo for interested
+developers. While we were realistic enough to accept that we didn’t have the resources
+(time, computing power, or intelligence) to compete with DeepMind’s incredible
+achievement, it has been a lot of fun to create our own Go bot.
+    Since then, we’ve had the privilege to speak about computer Go on quite a few
+occasions. As we are both long-term Go enthusiasts and machine learning practi-
+tioners, it was at times easy to forget just how little the general public picked up from
+the events we followed so closely. In fact, it was a little ironic to see that while millions
+watched the games, at least from our perspective in the western world, there seem to
+be essentially two disjointed groups:
+
+
+
+
+                                        xix
+xx                                         PREFACE
+
+
+
+        ■
+            Those who understand and love the game of Go, but know little about machine
+            learning.
+        ■
+            Those who understand and appreciate machine learning, but barely know the
+            rules of Go.
+     To an outsider, both disciplines might seem equally opaque, complicated, and hard to
+     master. While in the last years more and more software developers picked up machine
+     learning and in particular deep learning, the game of Go remains largely unknown to
+     many in the west. We think this is very unfortunate and it is our sincere hope that this
+     book brings the above two groups closer together.
+         We strongly believe that the principles underpinning AlphaGo can be taught to a
+     general software engineering audience in a practical manner. Enjoyment and under-
+     standing of Go comes from playing it and experimenting with it. It can be argued that
+     the same holds true for machine learning, or any other discipline, for that matter.
+         If you share some of our enthusiasm for either Go or machine learning (hopefully
+     both!) at the end of this book, we’ve done our job. If, on top of that, you know how to
+     build and ship a Go bot and run your own experiments, many other interesting artifi-
+     cial intelligence applications will be accessible to you as well. Enjoy the ride!
+                                        acknowledgments
+We’d like to acknowledge the whole team at Manning for making this book possible.
+In particular, we’d like to thank both of our tireless editors: Marina Michaels, for get-
+ting us the first 80% of the way there; and Jenny Stout, for getting us through the sec-
+ond 80%. Thanks also to our technical editor, Charles Feduke, and our technical
+proofreader, Tanya Wilke, for combing through all of our code.
+    We’d also like thank all the reviewers who provided valuable feedback: Aleksandr
+Erofeev, Alessandro Puzielli, Alex Orlandi, Burk Hufnagel, Craig S. Connell, Daniel
+Berecz, Denis Kreis, Domingo Salazar, Helmut Hauschild, James A. Hood, Jasba
+Simpson, Jean Lazarou, Martin Møller Skarbiniks Pedersen, Mathias Polligkeit, Nat
+Luengnaruemitchai, Pierluigi Riti, Sam De Coster, Sean Lindsay, Tyler Kowallis, and
+Ursin Stauss.
+    Thanks also go to everyone who experimented with or contributed to our BetaGo
+project, especially Elliot Gerchak and Christopher Malon.
+    Finally, thanks to everyone who ever tried to teach a computer to play Go and
+shared their research.
+I would like to thank Carly, for her patience and support; and Dad and Gillian, for
+teaching me how to write.
+                                                                 —Kevin Ferguson
+Special thanks to Kevin for bringing this home, Andreas for many fruitful discussions,
+and Anne for her constant support.
+                                                                   —Max Pumperla
+
+
+
+                                      xxi
+                                             about this book
+Deep Learning and the Game of Go is intended to introduce modern machine learning by
+walking through a practical and fun example: building an AI that plays Go. By the end
+of chapter 3, you can make a working Go-playing program, although it will be laugh-
+ably weak at that point. From there, each chapter introduces a new way to improve
+your bot’s AI; you can learn about the strengths and limitations of each technique by
+experimenting. It all culminates in the final chapters, where we show how AlphaGo
+and AlphaGo Zero integrate all the techniques into incredibly powerful AIs.
+
+Who should read this book
+This book is for software developers who want to start experimenting with machine
+learning, and who prefer a practical approach over a mathematical approach. We
+assume you have a working knowledge of Python, although you could implement the
+same algorithms in any modern language. We don’t assume you know anything about
+Go; if you prefer chess or some similar game, you can adapt most of the techniques to
+your favorite game. If you are a Go player, you should have a blast watching your bot
+learn to play. We certainly did!
+
+Roadmap
+The book has three parts that cover 14 chapters and 5 appendices. Part I: Foundations
+introduces the major concepts for the rest of the book.
+
+
+
+
+                                    xxii
+                             ABOUT THIS BOOK                                           xxiii
+
+   ■
+       Chapter 1, Towards deep learning, gives a lightweight and high-level overview of
+       the discipline’s artificial intelligence, machine learning, and deep learning. We
+       explain how they interrelate and what you can and cannot do with techniques
+       from these fields.
+   ■
+       Chapter 2, Go as a machine learning problem, introduces the rules of Go and
+       explains what we can hope to teach a computer playing the game.
+   ■
+       Chapter 3, Implementing your first Go bot, is the chapter in which we implement
+       the Go board, placing stones and playing full games in Python. At the end of
+       this chapter you can program the weakest Go AI possible.
+Part II: Machine learning and game AI presents the technical and methodological foun-
+dations to create a strong go AI. In particular, we will introduce three pillars, or tech-
+niques, that AlphaGo uses very effectively: tree search, neural networks, and reinforcement
+learning.
+
+Tree search
+   ■
+       Chapter 4, Playing games with tree search, gives an overview of algorithms that
+       search and evaluate sequences of game play. We start with the simple brute-
+       force minimax search, then build up to advanced algorithms such as alpha-beta
+       pruning and Monte Carlo search.
+
+Neural networks
+   ■
+       Chapter 5, Getting started with neural networks, gives a practical introduction into
+       the topic of artificial neural networks. You will learn to predict handwritten dig-
+       its by implementing a neural network from scratch in Python.
+   ■
+       Chapter 6, Designing a neural network for Go data, explains how Go data shares
+       traits similar to image data and introduces convolutional neural networks for
+       move prediction. In this chapter we start using the popular deep learning
+       library Keras to build our models.
+   ■
+       Chapter 7, Learning from data: a deep learning bot, we apply the practical knowl-
+       edge acquired in the preceding two chapters to build a Go bot powered by deep
+       neural networks. We train this bot on actual game data from strong amateur
+       games and indicate the limitations of this approach.
+   ■
+       Chapter 8, Deploying bots in the wild, will get you started with serving your bots so
+       that human opponents can play against it through a user interface. You will also
+       learn how to let your bots play against other bots, both locally and on a Go
+       server.
+
+Reinforcement learning
+   ■
+       Chapter 9, Learning by practice: reinforcement learning, covers the very basics of
+       reinforcement learning and how we can use it for self-play in Go.
+xxiv                                        ABOUT THIS BOOK
+
+
+
+          ■
+              Chapter 10, Reinforcement learning with policy gradients, carefully introduces policy
+              gradients, a vital method in improving move predictions from chapter 7.
+          ■
+              Chapter 11, Reinforcement learning with value methods, shows how to evaluate
+              board positions with so-called value methods, a powerful tool when combined
+              with tree search from chapter 4.
+          ■
+              Chapter 12, Reinforcement learning with actor-critic methods, introduces techniques
+              to predict the long-term value of a given board position and a given next move,
+              which will help us choose next moves efficiently.
+       Part III: Greater than the sum of its parts is the final part, in which all building blocks
+       developed earlier culminate in an application that is close to what AlphaGo does.
+          ■
+              Chapter 13, Alpha Go: Bringing it all together, is both technically and mathemati-
+              cally the pinnacle of this book. We discuss how first training a neural network
+              on Go data (chapters 5–7) and then proceeding with self-play (chapters 8–11),
+              combined with a clever tree search approach (chapter 4) can create a super-
+              human-level Go bot.
+          ■
+              Chapter 14, AlphaGo Zero: Integrating tree search with reinforcement learning, the last
+              chapter of this book, describes the current state of the art in board game AI. We
+              take a deep dive into the innovative combination of tree search and reinforce-
+              ment learning that powers AlphaGo Zero.
+       In the appendices, we cover the following topics:
+          ■
+              Appendix A, Mathematical foundations, recaps some basics of linear algebra and
+              calculus, and shows how to represent some linear algebra structures in the
+              Python library NumPy.
+          ■
+              Appendix B, The backpropagation algorithm, explains the more math-heavy details
+              of the learning procedure of most neural networks, which we use from chapter
+              5 onwards.
+          ■
+              Appendix C, Go programs and servers, provides some resources for readers who
+              want to learn more about Go.
+          ■
+              Appendix D, Training and deploying bots using Amazon Web Services, is a quick
+              guide to running your bot on an Amazon cloud server.
+          ■
+              Appendix E, Submitting a bot to the Online Go Server (OGS), shows how to connect
+              your bot to a popular Go server, where you can test it against players around the
+              world.
+       The figure on the following page summarizes the chapter dependencies.
+                                ABOUT THIS BOOK                                                        xxv
+
+
+                              Part I: Foundations
+
+
+                                               Chapter 1
+                                         Towards Deep Learning
+
+
+
+                                           Chapter 2
+                                 Go as a machine learning problem
+
+
+
+                                            Chapter 3
+                                    Implementing our first Go bot
+
+
+
+
+Part II: Machine learning and game AI
+
+          Chapter 4                             Chapter 5                           Chapter 9
+   Playing games with tree              Getting started with neural           Learning by practice:
+           search                                networks                    reinforcement learning
+
+
+                                             Chapter 6                           Chapter 10
+                                     Designing a neural network          Reinforcement learning with
+                                            for Go data                        policy gradients
+
+
+                                             Chapter 7                           Chapter 11
+                                     Learning from data: a deep          Reinforcement learning with
+                                            learning bot                       value methods
+
+
+                                                                                 Chapter 12
+                                               Chapter 8                 Reinforcement learning with
+                                        Deploying bots in the wild           actor-critic methods
+
+
+
+
+                               Part III: Greater than the sum of its parts
+
+
+                                               Chapter 13
+                                                AlphaGo
+
+
+
+                                               Chapter 14
+                                              AlphaGo Zero
+
+
+
+
+                        Appendix A                            Appendix B
+                   Mathematical foundations           The backpropagation algorithm
+
+
+                                                                 Appendix D
+                         Appendix C
+                                                         Training and deploying bots
+                   Go programs and servers
+                                                        using Amazon Web Services
+
+
+                         Appendix E
+                 Submitting a bot to the Online
+                     Go Server (OGS)
+xxvi                                      ABOUT THIS BOOK
+
+
+
+       About the code
+       This book contains many examples of source code both in numbered listings and in
+       line with normal text. In both cases, source code is formatted in a fixed-width font
+       like this to separate it from ordinary text. Sometimes code is also in bold to high-
+       light code that has changed from previous steps in the chapter, such as when a new
+       feature adds to an existing line of code.
+           In many cases, the original source code has been reformatted; we’ve added line
+       breaks and reworked indentation to accommodate the available page space in the
+       book. In rare cases, even this was not enough, and listings include line-continuation
+       markers (➥). Additionally, comments in the source code have often been removed
+       from the listings when the code is described in the text. Code annotations accompany
+       many of the listings, highlighting important concepts.
+           All code samples, along with some additional glue code, are available on GitHub
+       at: https://github.com/maxpumperla/deep_learning_and_the_game_of_go.
+
+       Book forum
+       Purchase of Deep Learning and the Game of Go includes free access to a private web
+       forum run by Manning Publications, where you can make comments about the book,
+       ask technical questions, and receive help from the author and from other users. To
+       access the forum, go to https://forums.manning.com/forums/deep-learning-and-
+       the-game-of-go. You can also learn more about Manning’s forums and the rules of
+       conduct at https://forums.manning.com/forums/about.
+           Manning’s commitment to our readers is to provide a venue where a meaningful
+       dialogue between individual readers and between readers and the authors can take
+       place. It is not a commitment to any specific amount of participation on the part of
+       the authors, whose contribution to the forum remains voluntary (and unpaid). We
+       suggest you try asking the authors some challenging questions lest their interest stray!
+       The forum and the archives of previous discussions will be accessible from the pub-
+       lisher’s website as long as the book is in print.
+                                      about the authors
+MAX PUMPERLA is a Data Scientist and Engineer specializing in Deep Learning at the
+artificial intelligence company skymind.ai. He is the co-founder of the Deep Learning
+platform aetros.com.
+KEVIN FERGUSON has 18 years of experience in distributed systems and data science. He
+is a data scientist at Honor, and has experience at companies such as Google and
+Meebo. Together, Max and Kevin are co-authors of betago, one of very few open
+source Go bots, developed in Python.
+
+
+
+
+                                    xxvii
+              about the cover illustration
+The figure on the cover of Deep Learning and the Game of Go is Emporer Montoku, who
+ruled Japan from 850 to 858. The portrait was done in watercolor on silk by an
+unknown artist. It was reproduced as part of “Emperors and Empresses of the Past” in
+the Japanese history journal Bessatsu Rekishi Dokuhon in 2006.
+    Figures like this one remind us vividly of the uniqueness and individuality of the
+world’s towns and regions long ago. It was a time when the dress codes of two regions
+separated by a few dozen miles identified people uniquely as belonging to one or the
+other.
+    Dress codes have changed since then, and the diversity by region, so rich at the
+time, has faded away. It’s now often hard to tell the inhabitant of one continent from
+another. Perhaps we’ve traded a cultural and visual diversity for a more varied per-
+sonal life—or a more varied and interesting intellectual and technical life. We at Man-
+ning celebrate the inventiveness, the initiative, and the fun of the computer business
+with book covers based on the rich diversity of regional life centuries ago.
+
+
+
+
+                                    xxviii

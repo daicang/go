@@ -1,0 +1,677 @@
+                                                                                  index
+Symbols                           advantage                        AlphaGo program
+                                     calculating during self-        board encoder 270–273
+* operator 312                          play 251–252                 bootstrapping self-play from
+                                     overview of 248–249                policy networks 275–276
+                                     to determine important          deriving value networks from
+A                                                                       self-play data 276–277
+                                        decisions 248–252
+                                  affine linear 96                   network architectures in
+accuracy 7                                                              268–270
+                                  AGA (American Go
+action-value functions                                               policy networks for improved
+                                        Association) 32
+     234, 245–246                                                       searches 277–287
+                                  Agent class 201
+activating bots at OGS 335–337    agents                                implementing AlphaGo
+activation argument 126, 143         loading from disk 209–210                search algorithm
+activation layers 108–109            saving from disk 209–210                 281–287
+actor-critic algorithm 202        AGZ (AlphaGo Zero) 310                neural networks to improve
+actor-critic methods                                                          Monte Carlo
+                                     additional resources for
+                                                                              rollouts 277–278
+  designing neural networks             308–309
+                                                                        tree search with combined
+     for actor-critic                building neural network for
+                                                                              value function
+     learning 252–254                   tree search 290–292
+                                                                              279–281
+  playing games with                 guiding tree search with
+                                                                     practical considerations for
+     agents 254–255                     neural networks 292–301
+                                                                        training 287
+  reinforcement learning                expanding trees 298–300      training deep neural
+     with 261                           selecting moves 300–301         networks for 268–275
+  training agents from                  walking down trees           training policy networks
+     experience data 255–261                 295–298                    273–275
+Adadelta optimizer 171, 173          improving exploration with      value networks for improved
+                                        Dirichlet noise 305–306         searches 277–287
+Adagrad optimizer 171–173
+                                     modern techniques for              implementing AlphaGo
+adaptive gradients                      deeper neural                         search algorithm
+  refining with Adadelta 173            networks 307–308                      281–287
+  training with 171–173                 batch normalization 307         neural networks to improve
+     decay and momentum in              residual networks 308                 Monte Carlo
+          SGD 171                    training 301–304                         rollouts 277–278
+     optimizing neural networks   AI (artificial intelligence) 3        tree search with
+          with Adagrad 172–173    algorithms 7                                combined value
+add_liberty function 34           alpha-beta pruning 66, 70–72                function 279–281
+
+
+                                                341
+342                                           INDEX
+
+
+
+AlphaGo Zero. See AGZ            begin_episode method 213               training in cloud 186
+alphago_model function 274       benchmarking Go AI (artificial         training with AWS 326–334
+alphago_sl_agent 275                  intelligence) 27–28               when bots should pass or
+AlphaGoEncoder 273–274           BensonDarr 309                            resign 189–190
+AlphaGoMCTS class 283, 286       best_black value 72                    See also deep-learning bots;
+AlphaGoNode 279                  best_result function 62–63                Go bot
+Amazon Machine Image             best_white value 72
+      (AMI) 328                  BetagoBot account 336              C
+Amazon Web Services (AWS).       bias term 91, 135
+      See AWS                    binary classification 94           calculus
+American Go Association          binary features 271                   derivatives 316–317
+      (AGA) 32                   binomial test 228                     finding maxima 316–317
+AMI (Amazon Machine              black_player function 215          callbacks 167
+      Image) 328                 board                              can_add_child property 77
+ANNs (artificial neural            AlphaGo encoders 270–273         categorical cross-entropy loss
+      networks) 85, 96             implementing in Python 33              function 139
+apply_move function 59             overview of 19–20                chain rule 317, 319
+architectures, testing 174–175   Board class 32, 35, 50             chained layers 133
+                                 board-game AI, overall structure   channel 315
+area counting 42
+                                      of 24–26                      channels first convention 164
+area scoring 21
+                                   evaluating game states 25–26     channels_first format 316
+argsort function 244               reducing number of moves to      channels_last format 316
+array type 311                        consider 25                   child node 294
+artificial intelligence (AI) 3     searching game states 24–25      children property 77
+artificial neural networks         selecting opening moves 24       Chinese counting 42
+      (ANNs) 85, 96              boardsize command 192              chunking 13
+average pooling 137              bootstrapping self-play from       class imbalance 175
+average_digit function 89             policy networks 275–276       classifying
+AveragePooling2D 137             bot account 335                       cross-entropy loss for
+avg_eight function 90            bot_v_bot function 78                    problems with 139–141
+AWS (Amazon Web Service)         bots                                  games 58–59
+  deploying bots with 326–334      activating at OGS 335–337           handwritten digits 86–94
+  hosting bots on 334              competing against other bots           MNIST data
+  model training on 333–334           locally 189–194                          preprocessing 87–94
+  overview of 176, 179, 186        deploying 199                          MNIST data set of
+  training bots with 326–334          GTP (Go Text                             handwritten digits 87
+axis argument 239                          Protocol) 186–188        clear_deltas method 108
+                                      in cloud 186                  CLI (command-line
+                                      serving to web                      interface) 324
+B                                          frontend 182–186         clipnorm parameter 225
+                                      to online servers 195–199     clipping
+backends 124                          with AWS 326–334                 overview of 180
+backpropagation 318–322            hosting on AWS over                 probability distributions
+  computational challenges            HTTP 334                            208–209
+    with 321–322                   losing gracefully 83–84          cloud
+  for feed-forward                 playing against 51–53               deploying bots in 186
+    networks 319–320               playing against other Go            training bots in 186
+  for sequential neural               programs 190–194              clustering 13
+    networks 320                   registering at OGS               combined value functions
+  notation in 318                     overview of 199                     279–281
+  overview of 104                     registering bots at           command_and_response
+backward passes 104, 319                   OGS 335–337                    method 192
+batch normalization 307            submitting to OGS 335–340        command-line interface
+batch_size parameter 225           testing locally 337–338                (CLI) 324
+                                                  INDEX                                             343
+
+competing against other bots          See also experience data;              guidelines for testing
+     locally 189–194                     Go data, designing                       hyperparameters
+  bots playing against other Go          neural networks for                      174–175
+     programs 190–194               data generator 165                    training deep-learning models
+  when bots should pass or          dead ReLUs problem 230                   on human game-play
+     resign 189–190                 decay in SGD 171                         data 164–168
+complete_episode method             decision threshold 92                 training with adaptive
+     213, 251                       decode_move_index                        gradients 171–173
+completing captures 21                   function 291                        decay and momentum in
+computing the gradient 100          decode_point_index                            SGD 171
+Concatenate layer 239                    function 291                        optimizing neural networks
+concentration parameter 306         decoding operation 119                        with Adagrad 172–173
+consolidate_games function 161      deep learning                            refining adaptive gradients
+Conv2D layer 135, 269                 overview of 14–16                           with Adadelta 173
+convolutional kernel 132              preparing data for 152–164        deep-learning library, in
+convolutional layer 118                  building data                       Keras 124–131
+convolutional networks                        generators 161–163          design principles 124
+  analyzing space with 131–137           building data                    installing 125
+  building with Keras 135–136                 processors 154–161          move prediction with
+  overview of convolutions               parallel data processing and        feed-forward neural
+     131–135                                  generators 163–164             networks 127–131
+convolutions 131–135                     replaying Go game from an        running first example
+counting 21–22                                SGF record 152–154             125–127
+covariate shift 307                 deep neural networks                DeepLearningAgent 179, 182,
+credit assignment problem             creating move-prediction               208, 274
+     219, 248                            agents from 179–182            dense layers 97, 109–111, 128
+cross-entropy loss 139–141            modern techniques for             deploying
+curvature of function 101                307–308                          bots 199
+cutoff 92                                batch normalization 307             competing against other
+                                         residual networks 308                    bots locally 189–194
+D                                   deep-learning bots 177                   creating move-prediction
+                                      building data encoders                      agents from deep neu-
+data                                     168–171                                  ral network 179–182
+  building data generators            importing Go game                      GTP (Go Text
+     161–163                             records 150–152                          Protocol) 186–188
+  building data processors               downloading and replaying
+                                                                             in cloud 186
+     154–161                                  Go game records from
+                                                                             serving to web
+  for training networks                       KGS 151–152
+                                                                                  frontend 182–186
+     121–124                             SGF file format 150–151
+                                                                             to online servers 195–199
+  human game-play data                preparing data for deep
+                                                                             with AWS 326–334
+     164–168                             learning 164
+                                         building data                    OGS on AWS 338–340
+  one-dimensional data
+     312–313                                  generators 161–163        depth pruning 67, 69
+  parallel data processing and           building data                  derivatives 316–317
+     generators 163–164                       processors 154–161        descriptive model 15
+  preparing for deep                     parallel data processing and   deterministic games 58
+     learning 152–164                         generators 163–164        diagonal matrix 173
+     parallel data processing and        replaying Go game from an      differentiable function 99
+          generators 163–164                  SGF record 152–154        Dirichlet noise 305–306
+     replaying Go game from an        preparing data for deep           discounting technique 205
+          SGF record 152–154             learning, 152                  disks
+  training and test data              running experiments                 loading agents from 209–210
+     176–177                             174–177                          saving agents from 209–210
+  two-dimensional data                   guidelines for testing         dlgo module 30, 48, 121, 164
+     313–314                                  architectures 174–175     dlgo.data.parallel_processor 163
+344                                            INDEX
+
+
+
+dlgo.encoders module 272          F                                 get_backward_input
+dlgo.networks module 269                                                 function 108
+does_move_violate_ko 51           fast policy network 268           get_encoder_by_name
+dot product 90, 313               feature maps 133                       function 119
+download_files method 152         feature planes 120                get_forward_input function 108
+downloading Go game records       feature vectors 88                get_go_string function 36
+    from KGS 151–152              features 12                       get_web_app method 182
+dropout technique, dropping       feed-forward networks 95–98       global minimum 101
+    neurons for                      backpropagation for 319–320    GNU Go program 27, 323–324
+    regularization 141–142           dense layers in Python as      Go AI
+                                        building blocks for           benchmarking 27–28
+                                        109–111                       measuring strength of 26–28
+E                                    predicting moves in            Go bot 53
+                                        Keras 127–131                 capturing game states 37–40
+ε-greedy policy 236, 242–245      filter 132                          checking for illegal
+EC2 (Elastic Compute              fit function 245, 255, 257             moves 37–40
+      Cloud) 326–327              fit_generator function 166             ko 39–40
+Elastic Compute Cloud             fitting models 7                       self-capture 38
+      (EC2) 326–327               Flatten layer 270                   creating first bot 42–46
+empty points 45                   forgetting 231                      ending games 40–42
+encode_move function 291          forward passes 96–97, 104, 319      playing against bots 51–53
+encode_point function 291         FreeGoban 324                       speeding up game play with
+Encoder class 118–119, 170        frontend. See web frontend,            Zobrist hashing 46–51
+encoders 117                            serving bots to             Go game
+   AlphaGo board encoder          frozenset 48                        additional resources for
+      270–273                     Fuego 83                               23–24
+   building data encoders         fully connected layer 97            as machine-learning
+      168–171                     fuzzy logic 6                          problem 28
+encoding Go game                                                         measuring Go AI
+      positions 118–121           G                                            strength 26–28
+episodes 203                                                             overall structure of
+epochs 146                        game states                                  board-game AI 24–26
+error terms, propagating 105        capturing 37–40                   downloading records from
+evaluate_generator                  evaluating                           KGS 151–152
+      function 166                     overview of 25–26              encoding positions for neural
+evaluation functions 67                with MCTS 73–84                   networks 118–121
+evaluations                         searching 24–25                   handicap stones 23
+   position evaluation 67–70      game tree 60                        importing records 151–152
+   rollout policies for 82–83     game_state property 76              overview of 19–23
+                                  games                                  capturing stones 20–21
+expanding trees 298–300
+                                    as machine-learning                  counting 21–22
+experience data
+                                       problems 18–19                    ending game 21–22
+   overview of 202–206                                                   placing stones 20–21
+                                    classifying 58–59
+   representing 212–214             playing with actor-critic            understanding board
+   training actor-critic agents        agents 254–255                          19–20
+      from 255–261                  playing with Q-learning              understanding ko 22–23
+experience_simulation                  234–237                        replaying from SGF
+      function 276                  simulating 215–217                   records 152–154
+ExperienceBuffer class 212        GameState class 32, 37, 59, 118     replaying records from
+ExperienceCollector class         generate method 162                    KGS 151–152
+      213, 216, 251               generators, data                    representing in Python 30–36
+expert systems 6                       generators 163–164                capturing stones on
+exploitation 79, 296              GenericLinearFunction 9                      board 34–36
+exploration 79, 296               genmove command 187                    implementing board 33
+                                               INDEX                                            345
+
+Go game (continued)              httpfrontend module 182             implementing E-greedy
+     placing stones on           human game-play data 164–168          policy with 242–245
+          board 34–36            hyperbolic tangent function 239     with Q-learning 238–246
+     tracking connected groups   hyperparameters                   Keras library 10
+          of stones 33–34          overview of 113, 174            keras.datasets module 125
+  traditional Go ranks 26–27       testing 174–175                 keras.layers module 125
+Go programs 323–325              Hypertext Transfer Protocol       kernel 132
+  GNU Go 323–324                      (HTTP) 187, 334              KGS Go Server
+  Pachi 324                                                          downloading Go game
+Go servers 323–325                                                     records from 151–152
+  IGS (Internet Go Server) 325   I                                   overview of 24
+  OGS (Online Go                                                     replaying Go game records
+     Server) 324–325             IGS (Internet Go Server) 325          from 151–152
+  Tygem 325                      illegal moves, checking for       KGSIndex class 151
+Go Text Protocol (GTP)                37–40                        ko
+     178, 186–188, 323              ko 39–40                         checking for 39–40
+GoDataProcessor 155, 163, 166       self-capture 38                  overview of 22–23
+GOFAI (good old-fashioned        importing Go game                 komi 22–23
+     AI) 6                            records 151–152
+gosgf submodule 152              init_ac_agent.py script 254       L
+GoString class 34                inner product 313
+gradient ascent algorithm 317    input image 132                   labels 87
+gradient descent algorithm       input neurons 95                  ladders 271
+  modifying neural network                                         Layer class 106
+                                 installing Keras deep-learning
+     policies with 223–226                                         layers
+                                      library 125
+  overview of 317                                                     activation layers in neural
+                                 Internet Go Server 325
+  to find minima 101                                                    networks 108–109
+gradients, propagate back        is_over function 59
+                                                                      dense layers in Python
+     through network 104–106     is_point_an_eye function 41
+                                                                        109–111
+  See also policy gradients      is_terminal property 77              neural network layers in
+graphical interfaces 179                                                Python 107–108
+greedy policy 235, 286           J                                    overview of 96–97, 164, 166
+groups 181                                                            pooling layers 136–137
+GTP (Go Text Protocol)           JagoClient 324                       softmax activation function
+     178, 186–188, 323           Japanese rules 42                      in 138–139
+gtp2ogs library 337              jgoboard library 182              LeakyReLU function 175
+GTPFrontend 196, 198, 339                                          learning rate 103
+                                 K                                 learning. See RL (reinforcement
+H                                                                       learning); supervised learn-
+                                 Keras API                              ing; unsupervised learning
+Hadamard product 312, 320                                          Leela Zero 309
+                                   building convolutional neural
+handicap stones 23                                                 legal_moves function 59
+                                     networks with 135–136
+handwritten digits,                                                liberties 20
+    classifying 86–94, 113         building two-input networks     light rollouts 82
+                                     in 238–241                    load_experience function 213
+  MNIST data
+    preprocessing 87–94            deep-learning library in        load_go_data method 155
+  MNIST data set of handwrit-        124–131                       load_policy_agent function 210
+    ten digits 87                    installing 125                loading agents from disk
+hash values 46                       move prediction with               209–210
+heavy rollouts 82                         feed-forward neural      local maximum 317
+hidden information games 58               networks 127–131         local minimum 101, 317
+hidden layers 98                     running first example with    LocalGtpBot 191
+hidden units 98                           Keras 125–127            logic production systems 6
+HTTP (Hypertext Transfer           design principles 124           logistic regression 92, 94
+    Protocol) 187, 334             functional API 238              long-running process 337
+346                                            INDEX
+
+
+
+loss functions 98–106             measuring                           predicting with feed-forward
+  finding minima in 100            Go AI strength 26–28                  neural networks in
+  gradient descent to find             benchmarking Go AI 27–28          Keras 127–131
+      minima 101                       traditional Go ranks 26–27     reducing number of moves to
+  MSE for 99–100                   small differences in                  consider 25
+  overview of 98–99, 105, 319          strength 227–228               selecting
+  propagate gradients back        merged_with method 34, 49              opening moves 24
+      through network 104–106     meta-information 181                   overview of 300–301
+  SGD for 102–103                 mini-batch 102                     MSE (mean squared error)
+loss weights 257                  Minigo 309                             99–100
+loss_derivative function 100      minima                             multilayer neural network 96
+                                   finding in loss functions 100     multilayer perceptron
+                                   gradient descent to find 101          (MLP) 97
+M
+                                  minimax search algorithm
+machine learning                   anticipating opponent             N
+ AI and 6–7                            with 59–62
+ applications of 7                 example of 62–64                  neural networks
+ deep learning 14–16               overview of 58                      activation layers in 108–109
+ games as 18–19                   MLP (multilayer                      backpropagation for 321
+ Go game as 28                         perceptron) 97                  building for tree search
+    overall structure of          MNIST (Modified National                290–292
+         board-game AI 24–26           Institute of Standards          classifying handwritten
+ in software applications              and Technology)                    digits 86–94
+    10–12                           data preprocessing 87–94              MNIST data
+                                    data set of handwritten                    preprocessing 87–94
+ limits of 7
+                                       digits 87                          MNIST data set of
+ overview of 4–7
+                                    overview of 87                             handwritten digits 87
+ reinforcement learning
+                                                                       designing for actor-critic
+    13–14                         ModelCheckpoint tool 165
+                                                                          learning 252–254
+ supervised learning 12–13        models
+                                                                       encoding Go game positions
+ unsupervised learning 13           calibrating 93
+                                                                          for 118–121
+matrices 311–314                    deep-learning 164–168              feed-forward networks 95–98
+matrix transposition 320            training on AWS 333–334            guiding tree search with
+max pooling 137                   Modified National Institute of          292–301
+max_depth parameter 69                 Standards and Technology.          expanding trees 298–300
+maxima 316–317                         See MNIST                          selecting moves 300–301
+MaxPooling2D 137                  momentum in SGD 171                     walking down trees 295–298
+MCTS (Monte Carlo tree            Monte Carlo rollouts 277–278         loss functions 98–106
+    search)                       Monte Carlo tree search                 finding minima in 100
+ applying to Go 82–84                  (MCTS). See MCTS                   gradient descent to find
+    bot losing gracefully 83–84   Move class 32                                minima 101
+    improved rollout policies     move property 76                        MSE 99–100
+         for better               move-prediction agents 179–182          overview of 98–99
+         evaluations 82–83        move-prediction networks                propagate gradients back
+ evaluating game states                143, 240                                through network
+    with 73–84                    moves                                        104–106
+    selecting branches to          implementing move                      SGD for 102–103
+         explore 79–81                 selection 211                   modifying policies with
+ implementing in Python            predicting probabilities               gradient descent 223–226
+    76–78                              of 138–141                      optimizing with
+ overview of 58                        cross-entropy loss for             Adagrad 172–173
+mcts module 122                             classification             overview of 14, 94–95
+MCTSNode class 76                           problems 139–141              logistic regression as simple
+mean squared error (MSE)               softmax activation function             artificial neural
+    99–100                                  in last layer 138–139              network 94
+                                               INDEX                                            347
+
+neural networks (continued)         overview of 324–325, 334, 336   policy gradients
+     networks with more than        registering bots at               overview of 202
+          one output                   199, 335–337                   reinforcement learning with
+          dimension 94–95           submitting bots to 335–340           identifying good decisions
+  to improve Monte Carlo            testing bots locally 337–338              with random
+     rollouts 277–278             one-dimensional data 312–313                games 219–222
+  training in Python 106          oneplane encoder 161                   modifying neural network
+     applying network             OnePlaneEncoder 120–121,                    policies with gradient
+          handwritten digit            166, 168                               descent 223–226
+          classification 113      online servers, deploying bots         training with self-play
+     dense layers in Python as         to 195–199                             226–232
+          building blocks for     OpenAI Gym 216                    policy learning 219
+          feed-forward            opening moves, selecting 24       policy networks
+          networks 109–111        optical character recognition       AlphaGo-style, training
+     neural network layers in          (OCR) 86                          273–275
+          Python 107–108          optimization, starting point        bootstrapping self-play
+     sequential neural networks        for 110                           from 275–276
+          with Python 111–113     optimizers                          for improved searches
+  See also deep neural networks     overview of 103                      277–287
+neurons 141–142, 172                tuning 228–232                       implementing AlphaGo
+next() function 162               optimizing neural networks with             search algorithm
+node probabilities 278                 Adagrad 172–173                        281–287
+nodes 151                         other method 31                        neural networks to improve
+nondeterministic games 58         outlier detection 13                        Monte Carlo
+nonsequential neural              output dimensions 94–95                     rollouts 277–278
+     networks 98
+                                  output neurons 95                      tree search with combined
+normalizing 303
+                                  output probabilities 88                     value function
+notation in
+                                  overfitting 141, 253                        279–281
+     backpropagation 318
+                                                                      overview of 266
+np.array function 312
+np.clip function 208              P                                 policy_probabilities 284–285
+np.random.choice                                                    policy_rollout 284
+     function 207–208             Pachi program 27, 83, 324         PolicyAgent class 209–210,
+np.random.dirichlet               parallel data processing               225, 290
+     function 306                      163–164                      pool size 137
+num_cols function 34              parallelized search 287           pooling layers 136–137
+num_liberties function 34, 49     parent property 76                position evaluation 67–70
+num_rollouts property 77          parse function 188                predict labels 5
+num_rows function 34              passing 189–190                   predicting
+num_simulations 284               patches 132                         move probabilities 138–141
+num_total_examples                pattern recognition 89                 cross-entropy loss for
+     function 158                 perfect information games 58                classification
+numerical input 117               performance, evaluating                     problems 139–141
+numpy arrays 121                       174–177                           softmax activation function
+NumPy library 10                  PhoenixGo 309                               in last layer 138–139
+NVIDIA 167                        picture labels 5                    moves with feed-forward
+                                  place_stone method 49                  neural networks in
+O                                 planes 315                             Keras 127–131
+                                  play command 187                    See also move-prediction
+objective functions 98            play_our_move method 193               agents
+OCR (optical character            play_their_move method 193        predictions
+    recognition) 86               Player class 31                     calculating 93
+OGS (Online Go Server) 179        Point class 31                      computing 91
+  activating bots at 335–337      Polanyi's paradox 89                cutoff value in 93
+  deploying on AWS 338–340        policy function 206                 evaluating 92
+348                                             INDEX
+
+
+
+prepare_experience_data               training action-value             integrating tree search
+     function 225                          functions 245–246               with 310
+previous_states variable 50        QAgent class 242, 245                   building neural network for
+print_board function 44                                                         tree search 290–292
+print_move function 44             R                                       guiding tree search with
+prior probabilities 279                                                         neural networks
+probabilities                      random games 219–222                         292–301
+  clipping distributions 208–209   RandomAgent 82                          improving exploration with
+  of moves, predicting 138–141     RandomBot 182–183                            Dirichlet noise
+     cross-entropy loss for        rank 3 tensors 315–316                       305–306
+          classification           rank 4 tensors 316                      modern techniques for
+          problems 139–141         record_decision method                       deeper neural
+     softmax activation function        214, 251                                networks 307–308
+          in last layer 138–139                                            training 301–304
+                                   rectified linear units (ReLU)
+  sampling from                                                         self-play 212–217
+                                        activation function 118,
+     distributions 207–208                                                 representing experience
+                                        141–143
+process method 197                                                              data 212–214
+                                   refining adaptive gradients with
+process_zip function 156–157                                               simulating games 215–217
+                                        Adadelta 173
+propagating error terms 105                                             with actor-critic methods
+                                   registering bots at OGS
+propagating gradients 104–106                                              advantage to determine
+                                        199, 335–337
+pruning, reducing search space                                                  important
+     with 65–72                    regression problems 139
+                                   regularization 141–142                       decisions 248–252
+  reducing search depth with                                               designing neural networks
+     position evaluation 67–70     REINFORCE method 223
+                                   reinforcement-learning                       for actor-critic
+  reducing search width with                                                    learning 252–254
+     alpha-beta pruning 70–72           techniques 177
+                                   ReLU (rectified linear units)           playing games with actor-
+Python programming language                                                     critic agents 254–255
+  and machine learning 10               activation function
+                                        118, 141–143                       training actor-critic agents
+  implementing MCTS in
+                                   remove_liberty function 34                   from experience
+     76–78
+                                   replaying                                    data 255–261
+  neural network layers in
+                                     Go game from an SGF                with policy gradients 232
+     107–108
+  representing Go game in               record 152–154                     identifying good decisions
+                                     Go game records from                       with random
+     30–36
+                                        KGS 151–152                             games 219–222
+     capturing stones on
+          board 34–36              residual networks 308                   modifying neural network
+     implementing board 33         resigning 189–190                            policies with gradient
+     placing stones on             ResignLargeMargin strategy 190               descent 223–226
+          board 34–36              rewards, calculating 203                training with self-play
+     tracking connected groups     RL (reinforcement                            226–232
+          of stones 33–34               learning) 13–217                with value methods 246
+  sequential neural networks         building agents that can              playing games with Q-
+     with 111–113                       learn 206–211                           learning 234–237
+  training neural networks              clipping probability               Q-learning with Keras
+     in 106                                  distributions 208–209              238–246
+                                        implementing move             rollout policies 73, 82–83
+Q                                            selection 211
+                                        loading agents from           S
+Q-learning technique                         disk 209–210
+  playing games with 234–237            sampling from probability     sampling from probability
+  with Keras 238–246                         distributions 207–208         distributions 207–208
+    building two-input                  saving agents from            saving agents from disk 209–210
+         networks 238–241                    disk 209–210             scalar 313
+    implementing E-greedy            cycle of 201–203                 search algorithm 281–287
+         policy 242–245              experience data 203–206          search depth 67–70
+                                                INDEX                                             349
+
+search space, reducing with        shape attribute 312               test data, splitting 156
+      pruning 65–72                shoulder hit 265                  testing
+   reducing search depth with      sigmoid function 91, 94, 97          architectures 174–175
+      position evaluation 67–70    sigmoid_double function 91           hyperparameters 174–175
+   reducing search width with      simple heuristics 7                  OGS bots locally 337–338
+      alpha-beta pruning 70–72     simple models 15                  text-based protocols 187
+search width 70–72                 simulate_game function 301        Theano library 10
+searching game states 24–25        simulate_random_game              to_buffer method 214
+select_move function 78, 179,            function 78                 train function 111, 225–226
+      206, 211, 281, 284           simulating games 215–217          train_batch method 111
+self-capture 36, 38                situational superko rule 39       train_data method 111
+self-play 212–217                  skip connection 308               trainable parameters 145
+   bootstrapping from policy       Smart Game Format (SGF) file      training
+      networks 275–276                   format 149, 152–154            action-value functions
+   calculating advantage           Smart Go Format 150                    245–246
+      during 251–252               snapback 39
+                                                                        actor-critic agents from
+   deriving value networks from    Sobel kernel 132
+                                                                          experience data 255–261
+      data 276–277                 softmax activation function
+                                                                        AlphaGo 287
+   overview of 40                        118, 138–139
+                                                                        AlphaGo-style policy
+   representing experience         splitting data 156
+                                                                          networks 273–275
+      data 212–214                 ssh command 331
+                                   standardized protocols 187           and test data 176–177
+   simulating games 215–217
+                                   star points 20                       bots
+   training with 226–232
+                                   steps_per_epoch function 166           in cloud 186
+      evaluating progress 227
+      measuring small              stochastic gradient descent            with AWS 326–334
+           differences in                (SGD). See SGD              training (continued)
+           strength 227–228        stochastic policy 207, 219           deep neural networks for
+      tuning SGD                   stones                                 AlphaGo 268–275
+           optimizers 228–232         capturing                           AlphaGo board
+self.previous_states 51                  on board in Python 34–36              encoder 270–273
+Sensei's Library 24, 150                 overview of 20–21                network architectures in
+sequential neural networks            placing                                  AlphaGo 268–270
+   backpropagation for 320               on board in Python 34–36         training AlphaGo-style pol-
+   overview of 97–98                     overview of 20–21                     icy networks 273–275
+   with Python 111–113                tracking connected groups of      deep-learning models on
+SequentialNetwork class                  in Python 33–34                  human game-play
+      106, 113                     strings 33–34                          data 164–168
+serialize method 210               strong policy network 268            models on AWS 333–334
+servers. See Go servers; online    suggest_tags function 10             networks 301–304
+      servers, deploying bots to   supervised learning 12–13            with adaptive gradients
+serving bots to web                                                       171–173
+      frontend 182–186             T                                      decay and momentum in
+set_collector method 214, 242                                                  SGD 171
+set_handicap method 192            tanh activation 239                    optimizing neural networks
+set_temperature method 242         temperature 81, 122                         with Adagrad 172–173
+SevenPlaneEncoder 168              Tencent 309                            refining adaptive gradients
+SGD (stochastic gradient           TensorFlow library 10                       with Adadelta 173
+      descent)                     tensorflow-gpu library 125           with self-play 226–232
+   decay and momentum in 171       tensors                                evaluating progress 227
+   for loss functions 102–103        overview of 134                      measuring small differ-
+   tuning optimizers 228–232         rank 3 tensors 315–316                    ences in strength
+SGF (Smart Game Format) file         rank 4 tensors 316                        227–228
+      format 149, 152–154          termination strategies 189–190         tuning SGD
+Sgf_game class 153                 TerminationAgent class 190                  optimizers 228–232
+SGFWriter 191                      territory scoring 21              training models 7
+350                                             INDEX
+
+
+
+tree search 84                     trees                                 implementing AlphaGo
+   building neural networks           expanding 298–300                       search algorithm
+      for 290–292                     walking down 295–298                    281–287
+   classifying games 58–59         tuning SGD optimizers 228–232         neural networks to improve
+   evaluating game states with     two-dimensional data 313–314               Monte Carlo
+      MCTS 73–84                   two-input networks 238–241                 rollouts 277–278
+      applying MCTS to Go          Tygem Go server 24, 325               tree search with combined
+           82–84                                                              value function 279–281
+      implementing MCTS in                                             overview of 268–269
+                                   U
+           Python 76–78                                             value-estimating function 249
+      selecting branches to        UCT (upper confidence bound      ValueAgent 276
+           explore 79–81               for trees) formula 79, 296   vectors 311–314
+   generating games as network     uniform random policy 219           one-dimensional data
+      training data 121–124        unsupervised learning 13              312–313
+   guiding with neural             unvisited_moves property 77         overview of 117
+      networks 292–301             update rules, for                vertical edges 132
+      expanding trees 298–300          parameters 102               visible units 98
+      selecting moves 300–301      upper confidence bound for
+      walking down trees               trees (UCT) formula          W
+           295–298                     79, 296
+   integrating with reinforce-     use_generator flag 163           web frontend, serving bots
+      ment learning 310                                                 to 182–186
+      improving exploration                                         weight initializers 175
+                                   V
+           with Dirichlet                                           weights 8, 105
+           noise 305–306           validation data 88               white_player function 215
+      training 301–304             validation set 12                win_counts property 77
+   minimax algorithm 62–64         value methods                    winner function 59
+   minimax search                    overview of 279–281            winning_frac property 77
+      algorithm 59–62                reinforcement learning
+   reducing search space with           with 246                    X
+      pruning 65–72                     playing games with
+      reducing search depth                  Q-learning 234–237     XOR operation 46
+           with position                Q-learning with Keras
+           evaluation 67–70                  238–246                Z
+      reducing search width with   value networks
+           alpha-beta                deriving from self-play        ZeroAgent 301
+           pruning 70–72                data 276–277                ZeroPadding2D layer 164, 269
+   with combined value               for improved searches          ZeroTreeNode class 294–295
+      function 279–281                  277–287                     Zobrist hashing 46–51
+DATA SCIENCE/MACHINE LEARNING
+
+
+Deep Learning and the Game of Go
+                           Pumperla   ●   Ferguson                              See first page
+
+
+
+
+T
+     he ancient strategy game of Go is an incredible case study
+     for AI. In 2016, a deep learning–based system shocked
+     the Go world by defeating a world champion. Shortly
+after that, the upgraded AlphaGo Zero crushed the original
+bot by using deep reinforcement learning to master the game.
+                                                                         “engaging
+                                                                            A highly readable and
+                                                                                   introduction to
+Now, you can learn those same deep learning techniques by               modern artificial intelligence
+building your own Go bot!
+Deep Learning and the Game of Go introduces deep learning by
+                                                                         and machine learning!
+                                                                           —From the Foreword by  ”
+                                                                        Thore Graepel, research scientist,
+teaching you to build a Go-winning bot. As you progress,                         DeepMind
+you’ll apply increasingly complex training techniques and
+strategies using the Python deep learning library Keras. You’ll
+enjoy watching your bot master the game of Go, and along
+the way, you’ll discover how to apply your new deep learning
+                                                                          “  Using the game of Go
+                                                                         as a way to teach machine
+skills to a wide range of other scenarios!                                  learning is inspired
+                                                                               and inspiring.
+What’s Inside
+  ● Build and teach a self-improving game AI
+                                                                          Highly recommended!
+                                                                             —Burk Hufnagel          ”
+                                                                         Daugherty Business Solutions
+  ● Enhance classical game AI systems with deep learning
+
+
+  ● Implement neural networks for deep learning
+
+
+
+
+All you need are basic Python skills and high school–level
+                                                                          “toBrilliant introduction
+                                                                               the most exciting
+math. No deep learning experience required.                               technology of our time.
+                                                                          —Helmut Hauschild, HSEC ”
+Max Pumperla and Kevin Ferguson are experienced deep learn-
+ing specialists skilled in distributed systems and data science.
+Together, Max and Kevin built the open source bot BetaGo.               “Great  Pythonic code that
+                                                                         is a pleasure to read.
+                                                                                                ”
+                                                                        —Domingo Salazar, AstraZeneca
+      To download their free eBook in PDF, ePub, and Kindle formats,
+                     owners of this book should visit
+          manning.com/books/deep-learning-and-the-game-of-go
+
+
+
+
+           MANNING              $54.99 / Can $72.99 [INCLUDING eBOOK]

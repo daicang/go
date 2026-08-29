@@ -1,0 +1,16 @@
+                                                              Part 2
+
+                                 Machine learning
+                                    and game AI
+
+
+I   n part 2, you’ll learn the components of both classical and modern game AI.
+You’ll start with a variety of tree search algorithms, which are essential tools in
+game AI and all kinds of optimization problems. Next, you’ll learn about deep
+learning and neural networks, starting from the mathematical basics and work-
+ing up to many practical design considerations. Finally, you’ll get an introduc-
+tion to reinforcement learning, a framework where your game AI can improve
+through practice.
+    Of course, none of these techniques are limited to games. Once you’ve mas-
+tered the components, you’ll start seeing opportunities to apply them in all sorts
+of domains.

@@ -1,0 +1,743 @@
+                         Reinforcement learning
+                           with policy gradients
+
+
+
+This chapter covers
+ Improving game play with policy gradient learning
+ Implementing policy gradient learning in Keras
+ Tuning optimizers for policy gradient learning
+
+
+
+
+    Chapter 9 showed you how to make a Go-playing program play against itself and
+    save the results in experience data. That’s the first half of reinforcement learning;
+    the next step is to use experience data to improve the agent so that it wins more
+    often. The agent from the previous chapter used a neural network to select which
+    move to play. As a thought experiment, imagine you shift every weight in the net-
+    work by a random amount. Then the agent will select different moves. Just by luck,
+    some of those new moves will be better than the old ones; others will be worse. On
+    balance, the updated agent might be slightly stronger or weaker than the previous
+    version. Which way it goes is up to chance.
+        Can you improve on that? This chapter covers a form of policy gradient learning.
+    Policy gradient methods provide a scheme for estimating which direction to shift the
+    weights in order to make the agent better at its task. Instead of randomly shifting
+
+
+                                        218
+                          How random games can identify good decisions                     219
+
+
+     each weight, you can analyze the experience data to guess whether it’s better to increase
+     or decrease a particular weight. Randomness still plays a role, but policy gradient learn-
+     ing improves your odds.
+         Recall from chapter 9 that you’re making decisions with a stochastic policy—a
+     function that specifies a probability for each possible move the agent can make. The
+     policy-learning method we cover in this chapter works like this:
+        1   When the agent wins, increase the probability of each move it picked.
+        2   When the agent loses, decrease the probability of each move it picked.
+     First, you’ll work through a simplified example to show how improving a policy by this
+     technique can lead to winning more games. Next, you’ll see how to use gradient
+     descent to make the change you want—increasing or decreasing the probability of a
+     specific move—in a neural network. We wrap up with some practical tips for manag-
+     ing the training process.
+
+10.1 How random games can identify good decisions
+     To introduce policy learning, we’ll start with a game that’s much simpler than Go.
+     Let’s call this game Add It Up. Here are the rules:
+         On each turn, each player picks a number between 1 and 5.
+         After 100 turns, each player adds up all the numbers they chose.
+         The player with the higher total wins.
+
+     Yes, this means the optimal strategy is to just pick 5 on each turn. No, this isn’t a good
+     game. We’ll use this game to illustrate policy learning, where you gradually improve a
+     stochastic policy based on game results. Because you know the correct strategy for this
+     game, you can see how policy learning leads toward perfect play.
+          Add It Up is a shallow game, but we can use it as a metaphor for a more serious
+     game like Go. Just as in Go, a game of Add It Up is long, and players have many
+     opportunities to make good plays or blunders within the same game. To update a pol-
+     icy from game results, you need to identify which moves deserve credit or blame for
+     winning or losing a particular game. This is called the credit assignment problem, and
+     it’s one of the core problems in reinforcement learning. This section demonstrates
+     how you can average many game results to assign credit to individual decisions. In
+     chapter 12, you’ll build on this technique to create a more sophisticated and robust
+     credit assignment algorithm.
+          Let’s start with a purely random policy, where you select any of the five options
+     with equal probability. (Such a policy is called uniform random.) Over the course of a
+     full game, you’d expect that policy to select 1 about 20 times, 2 about 20 times, 3
+     about 20 times, and so on. But you won’t expect 1 to appear exactly 20 times; it’ll vary
+     from game to game. The following listing shows a Python function that simulates all
+     the choices such an agent will make over a game. Figure 10.1 shows the results of a few
+     sample runs; you can try the snippet yourself a few times and see.
+220                      CHAPTER 10       Reinforcement learning with policy gradients
+
+
+         Listing 10.1        Randomly drawing a number from 1 to 5
+      import numpy as np
+
+      counts = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
+      for i in range(100):
+          choice = np.random.choice([1, 2, 3, 4, 5],
+                                    p=[0.2, 0.2, 0.2, 0.2, 0.2])
+          counts[choice] += 1
+      print(counts)
+
+                                          Game 1                                       Game 2
+                             30                                           30
+
+
+                             20                                           20
+
+                     Count                                        Count
+                             10                                           10
+
+
+                              0                                            0
+                                  1   2      3     4   5                       1   2     3      4   5
+
+
+
+                                          Game 3                                       Game 4
+                             30                                           30
+
+
+                             20                                           20
+
+                     Count                                        Count
+                             10                                           10
+
+
+                              0                                            0
+                                  1   2      3     4   5                       1   2     3      4   5
+
+      Figure 10.1 This graph shows four sample games played by a random agent. The bars indicate how
+      often the agent chose each of the five possible moves in each game. Although the agent used the same
+      policy in all the games, the exact counts vary quite a bit from game to game.
+
+
+      Even though the agent follows the exact same policy every game, the stochastic nature
+      of the policy causes variance from game to game. You can exploit that variance to
+      improve the policy.
+          The following listing shows a function that simulates a complete game of Add It
+      Up, tracks the decisions each player makes, and calculates the winner.
+
+         Listing 10.2        Simulating a game of Add It Up
+
+      def simulate_game(policy):
+          """Returns a tuple of (winning choices, losing choices)"""
+          player_1_choices = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
+          player_1_total = 0
+                     How random games can identify good decisions                    221
+
+    player_2_choices = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
+    player_2_total = 0
+    for i in range(100):
+        player_1_choice = np.random.choice([1, 2, 3, 4, 5],
+                                           p=policy)
+        player_1_choices[player_1_choice] += 1
+        player_1_total += player_1_choice
+        player_2_choice = np.random.choice([1, 2, 3, 4, 5],
+                                           p=policy)
+        player_2_choices[player_2_choice] += 1
+        player_2_total += player_2_choice
+    if player_1_total > player_2_total:
+        winner_choices = player_1_choices
+        loser_choices = player_2_choices
+    else:
+        winner_choices = player_2_choices
+        loser_choices = player_1_choices
+    return (winner_choices, loser_choices)
+
+Run a few games and look at the results; listing 10.3 shows some example runs. Usu-
+ally, the winner picks 1 less often, but not always. Sometimes the winner picks 5 more
+often, but that’s not guaranteed either.
+
+  Listing 10.3   Sample outputs of listing 10.2
+
+>>> policy = [0.2, 0.2, 0.2, 0.2, 0.2]
+>>> simulate_game(policy)
+                                                      Winner’s choices
+({1: 20, 2: 23, 3: 15, 4: 25, 5: 17},
+ {1: 21, 2: 20, 3: 24, 4: 16, 5: 19})
+                                                      Loser’s choices
+>>> simulate_game(policy)
+({1: 22, 2: 22, 3: 19, 4: 20, 5: 17},
+ {1: 28, 2: 23, 3: 17, 4: 13, 5: 19})
+>>> simulate_game(policy)
+({1: 13, 2: 21, 3: 19, 4: 23, 5: 24},
+ {1: 22, 2: 20, 3: 19, 4: 19, 5: 20})
+>>> simulate_game(policy)
+({1: 20, 2: 19, 3: 15, 4: 21, 5: 25},
+ {1: 19, 2: 23, 3: 20, 4: 17, 5: 21})
+
+If you average over the four example games in listing 10.3, you see that the winners
+picked 1 an average of 18.75 times per game, whereas the losers picked 1 an average
+of 22.5 times. This makes sense, because 1 is a bad move. Even though all these games
+were sampled from the same policy, the distributions differ between the winners and
+losers, because picking 1 more often caused the agent to lose.
+    The difference between the moves the agent picks in wins and the moves the agent
+picks in losses tells you which moves are better. To improve the policy, you can update
+the probabilities according to those differences. In this case, you can add a small fixed
+amount for each time a move appears in a win, and subtract a small fixed amount for
+each time a move appears in a loss. Then the probability distribution will slowly shift
+toward the moves that appear more often in wins—which you assume are the good
+222                        CHAPTER 10     Reinforcement learning with policy gradients
+
+
+      moves. For Add It Up, this algorithm works fine. To learn a complicated game like Go,
+      you’ll need a more sophisticated scheme for updating the probabilities; we cover that
+      in section 10.2.
+
+            Listing 10.4    A policy learning implementation for the simple game Add It Up
+
+      def normalize(policy):                                       Ensures that the policy is a valid
+          policy = np.clip(policy, 0, 1)                           probability distribution, by making
+          return policy / np.sum(policy)                           sure it sums to 1
+
+      choices = [1, 2, 3, 4, 5]
+      policy = np.array([0.2, 0.2, 0.2, 0.2, 0.2])        A setting controlling how
+      learning_rate = 0.0001                              fast you update the policy
+      for i in range(num_games):
+          win_counts, lose_counts = simulate_game(policy)
+          for i, choice in enumerate(choices):
+              net_wins = win_counts[choice] - lose_counts[choice]
+              policy[i] += learning_rate * net_wins          net_wins will be positive if choice
+          policy = normalize(policy)               appears more often in wins than in losses;
+          print('%d: %s' % (i, policy))               it’ll be negative if choice appears more
+                                                                                      often in losses than in wins.
+
+      Figure 10.2 shows how the policy evolves throughout this demo. After about a thou-
+      sand games, the algorithm learns to stop choosing the worst move. In another thou-
+      sand games or so, it has more or less arrived at the perfect strategy: selecting 5 on each
+      turn. The curves aren’t perfectly smooth. Sometimes the agent will choose a lot of 1s
+      in a game and win anyway; then the policy will (incorrectly) shift toward 1. You rely on
+      these mistakes getting smoothed out over the course of many, many games.
+
+      1.0
+
+
+
+
+      0.8
+
+
+
+
+      0.6
+
+                                       Probability of choosing 5            Figure 10.2 This graph shows how a
+                                                                            policy evolves under your simplified
+      0.4                                                                   policy-learning scheme. Over the
+                                                                            course of hundreds of games, the agent
+                                                                            gradually becomes less likely to choose
+                                                                            the worst move (playing a 1). Likewise,
+      0.2                                                                   the agent gradually becomes more
+                                   Probability of choosing 1
+                                                                            likely to choose the best move (playing
+                                                                            a 5). Both curves are wobbly, because
+      0.0
+                                                                            the policy sometimes takes a small
+                                                                            step in the wrong direction.
+              0    250     500   750    1,000 1,250 1,500 1,750 2,000
+                                 Number of games
+                        Modifying neural network policies with gradient descent                 223
+
+
+10.2 Modifying neural network policies with gradient descent
+      There’s one glaring difference between learning to play Add It Up and learning to
+      play Go. The policy you used in the Add It Up example doesn’t depend on the game
+      state in any way. Picking 5 is always a good move, and picking 1 is always a bad move.
+      In Go, when we say we want to increase the probability of a particular move, we really
+      want to increase the probability of that move in similar situations. But the definition of
+      similar situations is impossibly vague. Here, we rely on the power of neural networks to
+      tease apart what similar situations really means.
+          When you created a neural network policy in chapter 9, you built a function that
+      took a board position as input and produced a probability distribution over moves as
+      output. For every board position in your experience data, you want to either increase
+      the probability of the chosen move (if it led to a win) or decrease the probability of the
+      chosen move (if it led to a loss). But you can’t forcibly modify the probabilities in the
+      policy as you did in section 9.1. Instead, you have to modify the weights of the neural
+      network to make your desired outcome happen. Gradient descent is the tool that makes
+      this possible. Modifying a policy with gradient descent is called policy gradient learning.
+      There are a few variations on this idea; the particular learning algorithm we describe in
+      this chapter is sometimes called Monte Carlo policy gradient, or the REINFORCE method.
+      Figure 10.3 shows the high-level flow of how this process applies to games.
+        NOTE The REINFORCE method stands for REward Increment = Nonnegative Fac-
+        tor times Offset Reinforcement times Characteristic Eligibility, which spells out the
+        formula for the gradient update.
+      Let’s recap how supervised learning with gradient descent works, as covered in chap-
+      ter 5. You chose a loss function that represents how far away your function is from the
+      training data, and calculated its gradient. The goal was to make the value of the loss
+      function smaller, meaning the learned function would match the training data better.
+      Gradient descent—gradually updating the weights in the direction of the gradient of
+      the loss function—provided the mechanism for decreasing the loss function. The gra-
+      dient told you the direction to shift each weight in order to decrease the loss function.
+          For policy learning, you want to find the direction to shift each weight in order to bias
+      the policy toward (or away from) a specific move. You can craft a loss function so that its
+      gradient has this property. When you have that, you can take advantage of the fast and
+      flexible infrastructure that Keras provides to modify the weights of your policy network.
+          Recall the supervised learning you did in chapter 7. For each game state, you also
+      knew the human move that happened in the game. You created a target vector that
+      contained a 0 for each board position, with a 1 to indicate the human move. The loss
+      function measured the gap between the predicted probability distribution, and its gra-
+      dient indicated the direction to follow to shrink the gap. After completing a batch of
+      gradient descent, the predicted probability of the human move increased slightly.
+          That’s exactly the effect that you want to achieve: increasing the probability of a
+      particular move. For games that your agent won, you can construct the exact same tar-
+      get vector for the agent’s move as if it were a human move from a real game record.
+      Then the Keras fit function updates the policy in the right direction.
+224                         CHAPTER 10    Reinforcement learning with policy gradients
+
+
+             What about the case of a lost game? In that case, you want to decrease the probabil-
+         ity of the chosen move, but you don’t know the actual best move. Ideally, the update
+         should have the exact opposite effect as in a won game.
+             As it turns out, if you train with the cross-entropy loss function, you can just insert a
+         –1 into the target vector instead of a 1. This will reverse the sign of the gradient of the
+         loss function, meaning your weights will move in the exact opposite direction, thereby
+         decreasing the probability.
+             To do this trick, you must use cross-entropy loss; other loss functions, like mean
+         squared error, won’t work the same way. In chapter 7, you chose cross-entropy loss
+         because it’s the most efficient way to train a network to choose one of a fixed number
+         of options. Here you choose it for a different property: swapping a –1 for a 1 in the tar-
+         get vector will reverse the direction of the gradient.
+
+                                                            Probability distribution  Put a 1 or –1 in the
+                                                            over moves. The move target vector, indicating
+                                                              the agent chose is     whether the agent won
+                                    Original policy              highlighted.          or lost the game.
+       Game position from             network.
+        experience data.                                      0.01 0.01 0.01 0.23 0.01     0   0   0   –1   0
+
+                                                              0.01 0.29 0.01 0.01 0.01     0   0   0   0    0
+
+                                                              0.08 0.01 0.01 0.01 0.01     0   0   0   0    0
+
+                                                              0.01 0.01 0.01 0.01 0.19     0   0   0   0    0
+
+                                                              0.01 0.01 0.01 0.01 0.01     0   0   0   0    0
+
+
+
+
+                                                          The difference between the probability distribution and
+                                                        the target vector indicates the gradient to follow. Then you
+                                                         can use gradient descent to update the network weights.
+
+                                                                0.01 0.01 0.01 0.21 0.01
+
+                                                                0.01 0.30 0.01 0.01 0.01
+
+                                                                0.08 0.01 0.01 0.01 0.01
+
+                                                                0.01 0.01 0.01 0.01 0.20
+
+                                                                0.01 0.01 0.01 0.01 0.01
+
+
+     After a batch update is complete, the            Now the probability of the chosen move is
+    policy network has new weights. If you             slightly decreased. (If the agent had won
+ feed it the same (or similar) board position,           the game, the probability would have
+   you’ll get a new probability distribution.                  increased slightly instead.)
+
+ Figure 10.3 A flowchart for policy gradient learning. You start with a collection of game records and their
+ outcomes. For each move the agent chose, you want to either increase the probability of that move (if the
+ agent won the game) or decrease the probability (if the agent lost the game). Gradient descent handles the
+ mechanics of updating the policy weights. After a pass of gradient descent, the probabilities will be shifted
+ in the desired direction.
+                   Modifying neural network policies with gradient descent                         225
+
+
+Recall that your experience data comprises three parallel arrays:
+     states[i] represents a particular board position your agent faced during self-play.
+     actions[i] represents the move your agent chose, given that position.
+     rewards[i] contains a 1 if the agent won the game, and a –1 otherwise.
+The following listing implements a prepare_experience_data function that packs an
+experience buffer into a target array suitable for Keras fit.
+
+   Listing 10.5   Encoding experience data as a target vector
+
+def prepare_experience_data(experience, board_width, board_height):
+    experience_size = experience.actions.shape[0]
+    target_vectors = np.zeros((experience_size, board_width * board_height))
+    for i in range(experience_size):
+        action = experience.actions[i]
+        reward = experience.rewards[i]
+        target_vectors[i][action] = reward
+    return target_vectors
+
+The following listing shows how to implement a train function on your PolicyAgent class.
+
+   Listing 10.6   Training an agent from experience data with policy gradient learning
+
+class PolicyAgent(Agent):    lr (learning rate), clipnorm, and batch_size let you fine-tune the
+...                            training process; we cover these in detail in the following text.
+    def train(self, experience, lr, clipnorm, batch_size):
+        self._model.compile(
+            loss='categorical_crossentropy',
+                                                                     The compile method
+            optimizer=SGD(lr=lr, clipnorm=clipnorm))
+                                                                             assigns an optimizer to
+          target_vectors = prepare_experience_data(                          the model; in this case,
+              experience,                                                    the stochastic gradient
+              self._encoder.board_width,                                     descent (SGD) optimizer.
+              self._encoder.board_height)
+          self._model.fit(
+              experience.states, target_vectors,
+              batch_size=batch_size,
+              epochs=1)
+
+In addition to an experience buffer, this train function takes three parameters that
+modify the behavior of the optimizer:
+     lr is the learning rate, which controls how far to move the weights at each step.
+     clipnorm provides a hard maximum on how far to move the weights on any
+       individual step.
+     batch_size controls how many moves from the experience data get combined
+       into a single weight update.
+You may need to fine-tune these parameters to get a good result with policy gradient
+learning. In section 10.3, we provide tips to help you find the right settings.
+226                    CHAPTER 10   Reinforcement learning with policy gradients
+
+
+          In chapter 7, you used the Adadelta and Adagrad optimizers, which automatically
+      adapt the learning rate throughout the training process. Unfortunately, they both
+      make assumptions that don’t always apply to policy gradient learning. Instead, you
+      should use the basic stochastic gradient descent optimizer and set the learning rate
+      manually. We want to emphasize that 95% of the time, an adaptive optimizer like
+      Adadelta or Adagrad is the best choice; you’ll see faster training with fewer headaches.
+      But in rare cases, you need to fall back to plain SGD, and it’s good to have some
+      understanding of how to set the learning rate by hand.
+          Notice also that you run only a single epoch of training on the experience buffer.
+      This is different from chapter 7, where you ran several epochs on the same training
+      set. The key difference is that the training data in chapter 7 was known to be good.
+      Each game move in that data set was a move that a skilled human player chose in a
+      real game. In your self-play data, the game outcomes are partially randomized, and
+      you don’t know which moves deserve credit for the wins. You’re counting on a huge
+      number of games to smooth out the errors. So you don’t want to reuse any single
+      game record: that’ll double down on whatever misleading data it contains.
+          Fortunately, with reinforcement learning, you have an unlimited supply of training
+      data. Instead of running multiple epochs on the same training set, you should run
+      another batch of self-play and generate a new training set.
+          Now that you have a train function ready, the following listing shows a script to do
+      the training. You can find the full script in train_pg.py on GitHub. It consumes experi-
+      ence data files, generated by the self_play script from chapter 9.
+
+        Listing 10.7    Training on previously saved experience data
+
+      learning_agent = agent.load_policy_agent(h5py.File(learning_agent_filename))
+      for exp_filename in experience_files:
+          exp_buffer = rl.load_experience(h5py.File(exp_filename))
+          learning_agent.train(
+              exp_buffer,                      You may have more training data than can fit in
+              lr=learning_rate,                 memory at once; this implementation will read
+              clipnorm=clipnorm,                 it in from multiple files, one chunk at a time.
+              batch_size=batch_size)
+      with h5py.File(updated_agent_filename, 'w') as updated_agent_outf:
+          learning_agent.serialize(updated_agent_outf)
+
+
+10.3 Tips for training with self-play
+      Tuning the training process can be difficult. And training a large network is slow,
+      which means you may have to wait a long time to check your results. You should be
+      prepared for some trial and error and a few false starts. This section provides tips for
+      managing a long training process. First, we provide details on how to test and verify
+      your bot’s progress. Then we dig into some of the tuning parameters that affect the
+      training process.
+          Reinforcement learning is slow: if you’re training a Go AI, you may need 10,000
+      self-play games or more before you see a visible improvement. We suggest starting
+                                         Tips for training with self-play                  227
+
+
+        your experiments on a smaller board, such as 9 × 9 or even 5 × 5. On small boards, the
+        game is shorter, so you can generate the self-play games faster; and the game is less
+        complicated, so you need less training data to make progress. That way, you can test
+        your code and tune the training process faster. Once you’re confident in your code,
+        you can move up to a larger board size.
+
+10.3.1 Evaluating your progress
+        In a game as complex as Go, reinforcement learning can take a long time—especially
+        if you don’t have access to specialized hardware. Nothing is more frustrating than
+        spending days running a training process, only to find that something went wrong
+        many hours ago. We recommend regularly checking the progress of your learning
+        agent. You do this by simulating more games. The eval_pg_bot.py script pits two ver-
+        sions of your bot against each other; the following listing shows how it works.
+
+           Listing 10.8     Script for comparing the strength of two agents
+
+    This script tracks wins and losses
+    from the point of view of agent1.
+        wins = 0                       color1 is the color that
+        losses = 0                     agent1 plays with; agent2
+        color1 = Player.black          gets the opposite color.
+        for i in range(num_games):
+            print('Simulating game %d/%d...' % (i + 1, num_games))
+            if color1 == Player.black:
+                black_player, white_player = agent1, agent2
+            else:
+                white_player, black_player = agent1, agent2
+            game_record = simulate_game(black_player, white_player)
+            if game_record.winner == color1:
+                wins += 1
+            else:
+                                                      Swap colors after each game,
+                                                      in case either agent plays
+                losses += 1
+                                                      better with a particular color.
+            color1 = color1.other
+        print('Agent 1 record: %d/%d' % (wins, wins + losses))
+
+        After each batch of training, you can pit the updated agent against the original agent
+        and confirm that the updated agent is improving, or at least not getting worse.
+
+10.3.2 Measuring small differences in strength
+        After training on thousands of self-play games, your bot may improve by only a few per-
+        centage points compared to its predecessor. Measuring a difference that small is fairly
+        difficult. Let’s say you’ve completed a round of training. For evaluation, you run your
+        updated bot against the previous version for 100 games. The updated bot wins 53. Is the
+        new bot truly 3 percentage points stronger? Or did it just get lucky? You need a way to
+        decide whether you have enough data to accurately evaluate your bot’s strength.
+            Imagine that your training did nothing at all, and your updated bot is identical to
+        the previous version. What are the chances that the identical bot wins at least 53
+228                   CHAPTER 10   Reinforcement learning with policy gradients
+
+
+       games? Statisticians use a formula called a binomial test to calculate that chance. The
+       Python package scipy provides a convenient implementation of the binomial test:
+
+       >>> from scipy.stats import binom_test
+       >>> binom_test(53, 100, 0.5)
+       0.61729941358925255
+
+       In that snippet:
+           53 represents the number of wins you observed.
+           100 represents the number of games you simulated.
+           0.5 represents the probability of your bot winning a single game if it’s identical
+             to its opponent.
+       The binomial test gave a value of 61.7%. If your bot is truly identical to its opponent, it
+       still has a 61.7% chance of winning 53 or more games. This probability is sometime
+       called a p-value. This does not mean there’s a 61.7% chance that your bot has learned
+       nothing—it just means you don’t have enough evidence to judge that. If you want to
+       be confident that your bot has improved, you need to run more trials.
+            As it turns out, you need quite a few trials to reliably measure a difference in
+       strength this small. If you run 1,000 games and get 530 wins, the binomial test gives a
+       p-value of about 6%. A common guideline is to look for a p-value under 5% before
+       making a decision. But there’s nothing magical about that 5% threshold. Instead,
+       think of the p-value as a spectrum indicating how skeptical you should be of your bot’s
+       winning record, and use your judgment.
+
+10.3.3 Tuning a stochastic gradient descent (SGD) optimizer
+       The SGD optimizer has a few parameters that can affect its performance. Generally,
+       they have a trade-off between speed and accuracy. Policy gradient learning is typically
+       more sensitive to accuracy than supervised learning, so you’ll need to set the para-
+       meters appropriately.
+           The first parameter you must set is the learning rate. To properly set the learning
+       rate, you should understand the problems that an incorrectly set learning rate can
+       cause. Throughout this section, you’ll refer to figure 10.4. This shows an imaginary
+       objective function that you’re trying to minimize. Conceptually, this diagram is show-
+       ing the same thing as the diagrams you studied in section 5.4; but here we restrict it to
+       one dimension to illustrate a few specific points. In reality, you’re normally optimizing
+       a function over thousands of dimensions.
+           In chapter 5, you were trying to optimize a loss function that measured the error
+       between your predictions and known correct examples. In this case, the objective is
+       your bot’s winning rate. (Technically, in the case of winning percentage, you’d want to
+       maximize the objective instead. The same principles apply in either case, just flipped
+       upside-down.) Unlike the loss function, you can’t calculate the winning rate directly,
+       but you can estimate its gradient from the self-play data. In figure 10.4, the x-axis rep-
+                                 Tips for training with self-play                   229
+
+
+                      Current value of θ is here.
+
+
+
+
+   J(θ)
+(objective)
+
+
+
+
+                                                              You want to
+                                                              get here.
+
+                                 θ (learnable model weight)
+
+Figure 10.4 This graph shows how a hypothetical objective function may
+vary with a learnable weight. You want to move the value of  (Greek letter
+theta) from its current location to the minimum. You can think of gradient
+descent as causing the weight to roll downhill.
+
+
+resents some weight in your network, and the y-axis shows how the value of the objec-
+tive varies with that weight. The marked point indicates the current state of the
+network. In the ideal case, you can imagine that gradient descent makes the marked
+point roll downhill and settle in the valley.
+    If the learning rate is too small, as in figure 10.5, the optimizer will move the
+weight in the right direction, but it will take many, many rounds of training to reach
+the minimum. For the sake of efficiency, you want the learning rate to be as large as
+possible without causing problems.
+
+
+
+
+   J(θ)
+(objective)
+              If the learning rate
+              is too small, it’ll
+              take many rounds
+              of training to reach
+              the minimum.
+
+                                 θ (learnable model weight)
+
+Figure 10.5 In this example, the learning rate is too small, and you need many
+updates before the weight reaches the minimum.
+
+
+If you overshoot a little, the objective may not improve as much as it could. But the
+next gradient will point in the right direction, so it could bounce back and forth for a
+while, as shown in figure 10.6.
+230                       CHAPTER 10     Reinforcement learning with policy gradients
+
+
+
+
+         J(θ)
+      (objective)
+
+                    If the learning rate is
+                    too large, it may bounce
+                    back and forth around
+                    the true minimum.
+
+                                         θ (learnable model weight)
+
+      Figure 10.6 Here, the learning rate is too large. The weight overshoots its
+      target. On the next round of learning, the gradient will point in the opposite
+      direction, but it’s likely to overshoot again on the next turn. This may cause
+      the weight to bounce back and forth around the true minimum.
+
+
+      In the example objective, if you overshoot a lot, the weight will end up in the flat
+      region on the right. Figure 10.7 shows how that can happen. The gradient is close to
+      zero in that region, which means gradient descent no longer gives you a clue about
+      which direction to move the weight. In that case, the objective can get stuck perma-
+      nently. This isn’t just a theoretical problem: these flat regions are common in net-
+      works with rectified linear units, which we introduced in chapter 6. Deep-learning
+      engineers sometimes refer to this problem as dead ReLUs: they’re considered “dead”
+      because they get stuck returning a value of 0, and stop contributing to the overall
+      learning process.
+
+
+
+
+         J(θ)
+      (objective)
+                    If the learning rate is
+                    way too large, the
+                    weight may get stuck
+                    in the flat region.
+
+                                         θ (learnable model weight)
+
+      Figure 10.7 In this case, the learning rate is so large that the weight jumped
+      all the way to the flat region on the right. The gradient is 0 in that region, so
+      the optimizer no longer has a clue which direction to go. The weight may be
+      stuck there permanently. This is a common problem in neural networks that
+      use rectified linear units.
+                                  Tips for training with self-play                      231
+
+
+Those are the problems that can happen when you overshoot in the correct direction.
+In policy gradient learning, the problem is even hairier, because you don’t know the
+true gradient you’re trying to follow. Somewhere in the universe, there’s a theoretical
+function that relates your agent’s playing strength to the weights of its policy network.
+But you have no way of writing down that function; the best you can do is estimate the
+gradient from the training data. That estimate is noisy and can sometimes point in the
+wrong direction. (Recall figure 10.2 from section 10.1; the probability of choosing the
+best move frequently made a small step in the wrong direction. Self-play data for Go
+or a similarly complex game will be even noisier than that.)
+   If you move too far in the wrong direction, the weight may settle in the other valley on
+the left. Figure 10.8 shows how this case can happen. This is called forgetting: the network
+learned to handle a certain property of the data set, and then suddenly that’s undone.
+
+
+
+
+   J(θ)
+(objective)
+
+              If the estimate of the
+              gradient is wrong, the
+              weight may move in
+              the wrong direction.
+
+                                 θ (learnable model weight)
+
+Figure 10.8 In policy gradient learning, you are trying to estimate the true
+gradient from a very noisy signal. Sometimes a single estimate will point in
+the wrong direction. If you move the weight too far in the wrong direction, it
+can jump all the way from the true minimum in the middle to the local
+minimum on the left, and it may get stuck there a while.
+
+
+You can also take steps to improve the gradient estimates. Recall that stochastic gradi-
+ent descent works on mini-batches: the optimizer takes a small subset of the training
+set, calculates the gradient from just those points, and then updates all the weights.
+Larger batch sizes tend to smooth out errors. The default batch size in Keras is 32,
+which is good for many supervised learning problems. For policy learning, we suggest
+making it a lot larger: try 1,024 or even 2,048 to start.
+    Finally, policy gradient learning is susceptible to getting stuck in local maxima—a
+case where any incremental change to the policy makes the bot weaker. Sometimes
+you can escape a local maximum by introducing a little extra randomness to the self-
+play. Some small fraction of the time (say 1% or 0.5% of turns), the agent can go off-
+policy and select a completely random move.
+232                     CHAPTER 10     Reinforcement learning with policy gradients
+
+
+         Practically speaking, the policy gradient training process goes as follows:
+         1    Generate a large batch of self-play games (as many as you can fit in memory).
+         2    Train.
+         3    Test the updated bot against the previous version.
+         4    If the bot is measurably stronger, switch to this new version.
+         5    If the bot is about the same strength, generate more games and train again.
+         6    If the bot gets significantly weaker, adjust the optimizer settings and retrain.
+      Tuning the optimizer may feel like threading a needle, but with a little practice and
+      experimentation, you can develop a feel for it. Table 10.1 summarizes the tips we’ve
+      covered in this section.
+
+      Table 10.1   Policy-learning troubleshooting
+
+                Symptom                        Possible causes                        Remedies
+
+       Win rate is stuck at 50%.        Learning rate is too small.      Increase learning rate.
+
+                                        Policy is at a local maximum.    Add more randomness to self-play.
+
+       Win rate drops significantly.    Overshoot                        Decrease learning rate.
+
+                                        Bad gradient estimates           Increase batch size.
+
+                                                                         Collect more self-play games.
+
+
+
+10.4 Summary
+           Policy learning is a reinforcement-learning technique that updates a policy
+              from experience data. In the case of game playing, this means updating a bot to
+              choose better moves based on the agent’s game results.
+             One form of policy learning is to increase the probability of every move that
+              happened in a win, and decrease the probability of every move that happened
+              in a loss. Over thousands of games, this algorithm will slowly update the policy
+              so that it wins more often. This algorithm is policy gradient learning.
+             Cross-entropy loss is a loss function designed for situations where you want to
+              choose one out of a fixed set of options. In chapter 7, you used cross-entropy
+              loss when predicting which move a human would choose in a given game situa-
+              tion. You can also adapt cross-entropy loss for policy gradient learning.
+             You can implement policy gradient learning efficiently within the Keras frame-
+              work by encoding the experience correctly, and then training by using cross-
+              entropy loss.
+             Policy gradient training may require hand-tuning the optimizer settings. For
+              policy gradient learning, you may need a smaller learning rate and a larger
+              batch size than you’d use for supervised learning.

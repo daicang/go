@@ -1,0 +1,1167 @@
+                                        AlphaGo:
+                           Bringing it all together
+
+
+
+This chapter covers
+ Diving into the guiding principles that led Go bots
+  to play at superhuman strength
+ Using tree search, supervised deep learning, and
+  reinforcement learning to build such a bot
+ Implementing your own version of DeepMind’s
+  AlphaGo engine
+
+
+
+
+    When DeepMind’s Go bot AlphaGo played move 37 of game 2 against Lee Sedol
+    in 2016, it took the Go world by storm. Commentator Michael Redmond, a
+    professional player with nearly a thousand top-level games under his belt, did a
+    double-take on air; he even briefly removed the stone from the demo board while
+    looking around as if to confirm that AlphaGo made the right move. (“I still don’t
+    really understand the mechanics of it,” Redmond told the American Go E-Journal the
+    next day.) Lee, the world-wide dominant player of the past decade, spent 12 minutes
+    studying the board before responding. Figure 13.1 displays the legendary move.
+        The move defied conventional Go theory. The diagonal approach, or shoulder hit,
+    is an invitation for the white stone to extend along the side and make a solid wall. If
+
+
+                                         265
+266                       CHAPTER 13   AlphaGo: Bringing it all together
+
+
+
+
+                                                       Figure 13.1 The legendary shoulder hit that
+                                                       AlphaGo played against Lee Sedol in the second
+                                                       game of their series. This move stunned many
+                                                       professional players.
+
+
+      the white stone is on the third line and the black stone is on the fourth line, this is con-
+      sidered a roughly even exchange: white gets points on the side, while black gets influ-
+      ence toward the center. But when the white stone is on the fourth line, the wall locks up
+      too much territory. (To any strong Go players who are reading, we apologize for dras-
+      tically oversimplifying this.) A fifth-line shoulder hit looks a little amateurish—or at
+      least it did until “Professor Alpha” took four out of five games against a legend. The
+      shoulder hit was the first of many surprises from AlphaGo. Fast-forward a year, and
+      everyone from top pros to casual club players is experimenting with AlphaGo moves.
+           In this chapter, you’re going to learn how AlphaGo works by implementing all of
+      its building blocks. AlphaGo is a clever combination of supervised deep learning from
+      professional Go records (which you learned about in chapters 5–8), deep reinforce-
+      ment learning with self-play (covered in chapters 9–12), and using these deep net-
+      works to improve tree search in a novel way. You might be surprised by how much you
+      already know about the ingredients of AlphaGo. To be more precise, the AlphaGo sys-
+      tem we’ll be describing in detail works as follows:
+          You start off by training two deep convolutional neural networks (policy networks)
+           for move prediction. One of these network architectures is a bit deeper and pro-
+           duces more-accurate results, whereas the other one is smaller and faster to evaluate.
+           We’ll call them the strong and fast policy networks, respectively.
+          The strong and fast policy networks use a slightly more sophisticated board
+           encoder with 48 feature planes. They also use a deeper architecture than what
+           you’ve seen in chapters 6 and 7, but other than that, they should look familiar.
+           Section 13.1 covers AlphaGo’s policy network architectures.
+          After the first training step of policy networks is complete, you take the strong
+           policy network as a starting point for self-play in section 13.2. If you do this with
+           a lot of compute power, this will result in a massive improvement of your bots.
+                                                                       Training deep neural networks for AlphaGo                                267
+
+
+                                              As a next step, you take the strong self-play network to derive a value network
+                                               from it in section 13.3. This completes the network training stage, and you
+                                               don’t do any deep learning after this point.
+                                              To play a game of Go, you use tree search as a basis for play, but instead of plain
+                                               Monte Carlo rollouts as in chapter 4, you use the fast policy network to guide the
+                                               next steps. Also, you balance the output of this tree-search algorithm with what
+                                               your value function tells you. We’ll tell you all about this innovation in section 13.4.
+                                              Performing this whole process from training policies, to self-play, to running
+                                               games with search on a superhuman level requires massive compute resources
+                                               and time. Section 13.5 gives you some ideas on what it took to make AlphaGo as
+                                               strong as it is and what to expect from your own experiments.
+                                       Figure 13.2 gives an overview of the whole process we just sketched. Throughout the
+                                       chapter, we’ll zoom into parts of this diagram and provide you with more details in the
+                                       respective sections.
+
+                                       Start with millions of game records
+                                          from strong human players.
+
+
+                                                     Human                                               Fast
+                                                                             Supervised
+                                                      game                                              policy
+                                                                              learning
+                                                     records                                           network
+
+
+
+
+                                                                                              Train two move
+                                                                               Strong       prediction networks:
+                                                                               policy        a large, accurate
+                                                                              network        one and a small,
+                                                                                                  fast one.
+                                                                                                                       Figure 13.2 How to train
+                                                                                                                       the three neural networks
+                                               Improve the policy              Self-play
+                                                                                                                       that power the AlphaGo AI.
+                                            network through millions        reinforcement                              Starting with a collection of
+                                              of self-play games.              learning                                human game records, you
+                                                                                                The self-play also     can train two neural net-
+                                                                                              provides data to train   works to predict the next
+                                                                                               the value network.
+                                                                                                                       move: a small, fast network
+                                                                                                                       and a large, strong network.
+                                                                 Improved
+                                                                                                                       You can then further im-
+                                                                   strong                    Value
+                                                                   policy                   network                    prove the playing strength
+                                                                  network                                              of the large network through
+                                                                                                                       reinforcement learning. The
+                                                                                                                       self-play games also provide
+                                                                                                                       data to train a value net-
+                                                                                                                       work. AlphaGo then uses all
+                                                                       Superhuman Go bot                               three networks in a tree-
+                                                                                                                       search algorithm that can
+                                                                  AlphaGo uses all three networks                      produce incredibly strong
+                                                                together to select moves in a game.                    game play.
+Training deep neural networks for AlphaGo
+268                       CHAPTER 13   AlphaGo: Bringing it all together
+
+
+13.1 Training deep neural networks for AlphaGo
+       In the introduction, you learned that AlphaGo uses three neural networks: two policy
+       networks and one value network. Although this may seem like a lot at first, in this sec-
+       tion, you’ll see that these networks and the input features that feed into them are con-
+       ceptually close to each other. Perhaps the most surprising part about deep learning as
+       used in AlphaGo is how much you already know about it after completing chapters 5
+       to 12. Before we go into details of how these neural networks are built and trained,
+       let’s quickly discuss their role in the AlphaGo system:
+           Fast policy network—This Go move-prediction network is comparable in size to
+            the networks you trained in chapters 7 and 8. Its purpose isn’t to be the most
+            accurate move predictor, but rather a good predictor that’s really fast at predict-
+            ing moves. This network is used in section 13.4 in tree-search rollouts—and
+            you’ve seen in chapter 4 that you need to create a lot of them quickly for tree
+            search to become an option. We’ll put a little less emphasis on this network and
+            focus on the following two.
+           Strong policy network—This move-prediction network is optimized for accuracy,
+            not speed. It’s a convolutional network that’s deeper than its fast version and can
+            be more than twice as good at predicting Go moves. As the fast version, this
+            network is trained on human game-play data, as you did in chapter 7. After this
+            training step is completed, the strong policy network is used as a starting point
+            for self-play by using reinforcement-learning techniques from chapters 9 and 10.
+            This step will make this policy network even stronger.
+           Value network—The self-play games played by the strong policy network gener-
+            ate a new data set that you can use to train a value network. Specifically, you use
+            the outcome of these games and the techniques from chapters 11 and 12 to
+            learn a value function. This value network will then play an integral role in sec-
+            tion 13.4.
+
+13.1.1 Network architectures in AlphaGo
+       Now that you roughly know what each of the three deep neural networks is used for
+       in AlphaGo, we can show you how to build these networks in Python, using Keras.
+       Here’s a quick description of the network architectures, before we show you the code.
+       If you need a refresher on terminology for convolutional networks, have a look at
+       chapter 7 again.
+           The strong policy network is a 13-layer convolutional network. All of these lay-
+             ers produce 19 × 19 filters; you consistently keep the original board size across
+             the whole network. For this to work, you need to pad the inputs accordingly, as
+             you did in chapter 7. The first convolutional layer has a kernel size of 5, and all
+             following layers work with a kernel size of 3. The last layer uses softmax activa-
+             tions and has one output filter, and the first 12 layers use ReLU activations and
+             have 192 output filters each.
+                                     Training deep neural networks for AlphaGo                             269
+
+
+               The value network is a 16-layer convolutional network, the first 12 of which are
+                  exactly the same as the strong policy network. Layer 13 is an additional convolutional
+                  layer, structurally identical to layers 2–12. Layer 14 is a convolutional layer with
+                  kernel size 1 and one output filter. The network is topped off with two dense
+                  layers, one with 256 outputs and ReLU activations, and a final one with one out-
+                  put and tanh activation.
+          As you can see, both policy and value networks in AlphaGo are the same kind of deep
+          convolutional neural network that you already encountered in chapter 6. The fact
+          that these two networks are so similar allows you to define them in a single Python
+          function. Before doing so, we introduce a little shortcut in Keras that shortens the net-
+          work definition quite a bit. Recall from chapter 7 that you can pad input images in
+          Keras with the ZeroPadding2D utility layer. It’s perfectly fine to do so, but you can save
+          some ink in your model definition by moving the padding into the Conv2D layer. What
+          you want to do in both value and policy networks is to pad the input to each convolu-
+          tional layer so that the output filters have the same size as the input (19 × 19). For
+          instance, instead of explicitly padding the 19 × 19 input of the first layer to 23 × 23
+          images so that the following convolutional layer with kernel size 5 produces 19 × 19
+          output filters, you tell the convolutional layer to retain the input size. You do this by
+          providing the argument padding='same' to your convolutional layer, which will take
+          care of the padding for you. With this neat shortcut in mind, let’s define the first 11
+          layers that AlphaGo’s policy and value networks have in common. You find this defini-
+          tion in our GitHub repository in alphago.py in the dlgo.networks module.
+
+             Listing 13.1      Initializing a neural network for both policy and value networks in AlphaGo
+
+          from keras.models import Sequential
+          from keras.layers.core import Dense, Flatten
+          from keras.layers.convolutional import Conv2D                              With this Boolean flag,
+                                                                                     you specify whether you
+                                                                                     want a policy or value
+         def alphago_model(input_shape, is_policy_net=False,                         network.
+                            num_filters=192,
+           All but the last first_kernel_size=5,
+ convolutional layers have  other_kernel_size=3):
+the same number of filters.                                  The first layer has kernel
+                                                                            size 5, all others only 3.
+               model = Sequential()
+               model.add(
+                   Conv2D(num_filters, first_kernel_size, input_shape=input_shape,
+                padding='same',
+                          data_format='channels_first', activation='relu'))
+
+                for i in range(2, 12):
+                     model.add(
+                         Conv2D(num_filters, other_kernel_size, padding='same',
+  The first 12 layers of        data_format='channels_first', activation='relu'))
+  AlphaGo's policy and value
+  network are identical.
+270                        CHAPTER 13   AlphaGo: Bringing it all together
+
+
+       Note that you didn’t yet specify the input shape of the first layer. That’s because that
+       shape differs slightly for policy and value networks. You’ll see the difference when we
+       introduce the AlphaGo board encoder in the next section. To continue the definition
+       of model, you’re just one final convolutional layer away from defining the strong pol-
+       icy network.
+
+         Listing 13.2   Creating AlphaGo’s strong policy network in Keras
+
+           if is_policy_net:
+               model.add(
+                   Conv2D(filters=1, kernel_size=1, padding='same',
+                          data_format='channels_first', activation='softmax'))
+               model.add(Flatten())
+               return model
+
+       As you can see, you add a final Flatten layer to flatten the predictions and ensure
+       consistency with your previous model definitions from chapters 5 to 8.
+           If you want to return AlphaGo’s value network instead, adding two more Conv2D
+       layers, two Dense layers, and one Flatten layer to connect them will do the job.
+
+         Listing 13.3   Building AlphaGo’s value network in Keras
+
+           else:
+               model.add(
+                   Conv2D(num_filters, other_kernel_size, padding='same',
+                          data_format='channels_first', activation='relu'))
+               model.add(
+                   Conv2D(filters=1, kernel_size=1, padding='same',
+                          data_format='channels_first', activation='relu'))
+               model.add(Flatten())
+               model.add(Dense(256, activation='relu'))
+               model.add(Dense(1, activation='tanh'))
+               return model
+
+       We don’t explicitly discuss the architecture of the fast policy network here; the defini-
+       tion of input features and network architecture of the fast policy is technically
+       involved and doesn’t contribute to a deeper understanding of the AlphaGo system.
+       For your own experiments, it’s perfectly fine to use one of the networks from our
+       dlgo.networks module, such as small, medium, or large. The main idea for the fast
+       policy is to have a smaller network than the strong policy that’s quick to evaluate. We’ll
+       guide you through the training process in more detail throughout the next sections.
+
+13.1.2 The AlphaGo board encoder
+       Now that you know all about the network architectures used in AlphaGo, let’s discuss
+       how to encode Go board data the AlphaGo way. You’ve implemented quite a few
+       board encoders in chapters 6 and 7 already, including oneplane, sevenplane, or sim-
+       ple, all of which you stored in the dlgo.encoders module. The feature planes used in
+                          Training deep neural networks for AlphaGo                                   271
+
+
+AlphaGo are just a little more sophisticated than what you’ve encountered before, but
+represent a natural continuation of the encoders shown so far.
+    The AlphaGo board encoder for policy networks has 48 feature planes; for value
+networks, you augment these features with one additional plane. These 48 planes are
+made up of 11 concepts, some of which you’ve used before and others that are new.
+We’ll discuss each of them in more detail. In general, AlphaGo makes a bit more use
+of Go-specific tactical situations than the board encoder examples we’ve discussed so
+far. A prime example of this is making the concept of ladder captures and escapes (see
+figure 13.3) part of the feature set.
+
+
+
+                                                                        …
+
+
+
+
+White’s move. Can the white
+stone avoid getting captured?                                 If the white stones continue like this,
+                                                              eventually they run into the edge
+                                                              of the board. Black captures them all.
+                                                              This sort of sequence is called a ladder.
+
+
+
+
+What about this case? Does                                    White can connect up to the extra
+the extra white stone help?                                   stone and now has a chance to fight
+                                                              back. The supporting stone is a
+                                                              ladder breaker.
+
+Figure 13.3 AlphaGo encoded many Go tactical concepts directly into its feature planes, including
+ladders. In the first example, a white stone has just one liberty—meaning black could capture on the next
+turn. The white player extends the white stone to gain an extra liberty. But black can again reduce the
+white stones to one liberty. This sequence continues until it hits the edge of the board, where white is
+captured. On the other hand, if there’s a white stone in the path of the ladder, white may be able to
+escape capture. AlphaGo included feature planes that indicated whether a ladder would be successful.
+
+
+A technique you consistently used in all of your Go board encoders that’s also present
+in AlphaGo is the use of binary features. For instance, when capturing liberties (empty
+adjacent points on the board), you didn’t just use one feature plane with liberty
+counts for each stone on the board, but chose a binary representation with planes
+272                            CHAPTER 13   AlphaGo: Bringing it all together
+
+
+      indicating whether a stone had 1, 2, 3, or more liberties. In AlphaGo, you see the
+      exact same idea, but with eight feature planes to binarize counts. In the example of
+      liberties, that means eight planes to indicate 1, 2, 3, 4, 5, 6, 7, or at least 8 liberties for
+      a stone.
+           The only fundamental difference from what you’ve seen in chapters 6 to 8 is that
+      AlphaGo encodes stone color explicitly in separate feature planes. Recall that in the
+      sevenplane encoder from chapter 7, you had liberty planes for both black and white
+      stones. In AlphaGo, you have only one set of features counting liberties. Additionally,
+      all features are expressed in terms of the player to play next. For instance, the feature
+      set Capture Size, counting the number of stones that would be captured by a move,
+      counts the stones the current player would capture, whatever stone color this might be.
+           Table 13.1 summarizes all the features used in AlphaGo. The first 48 planes are
+      used for policy networks, and the last one only for value networks.
+
+      Table 13.1     Feature planes used in AlphaGo
+
+         Feature name           Number of planes                              Description
+
+       Stone color                      3             Three feature planes indicating stone color—one each for
+                                                      the current player, the opponent, and the empty points on
+                                                      the board.
+
+       Ones                             1             A feature plane entirely filled with the value 1.
+
+       Zeros                            1             A feature plane entirely filled with the value 0.
+
+       Sensibleness                     1             A move on this plane is 1 if the move is legal and doesn’t
+                                                      fill the current player’s eyes, and 0 otherwise.
+
+       Turns since                      8             This set of eight binary planes indicates how many moves
+                                                      ago a move was played.
+
+       Liberties                        8             Number of liberties of the string of stones this move
+                                                      belongs to, split into eight binary planes.
+
+       Liberties after move             8             If this move was played, how many liberties would this
+                                                      result in?
+
+       Capture size                     8             How many opponent stones would this move capture?
+
+       Self-atari size                  8             If this move was played, how many of your own stones
+                                                      would be put into atari and could be captured by the oppo-
+                                                      nent in the next move?
+
+       Ladder capture                   1             Can this stone be captured in a ladder?
+
+       Ladder escape                    1             Can this stone escape all possible ladders?
+
+       Current player color             1             A plane filled with 1s if current player is black, or 0s if the
+                                                      player is white.
+
+
+      The implementation of these features can be found in our GitHub repository under
+      alphago.py in the dlgo.encoders module. Although implementing each of the feature
+                                  Training deep neural networks for AlphaGo                                      273
+
+
+       sets from table 13.1 isn’t difficult, it’s also not particularly interesting when compared
+       to all the exciting parts making up AlphaGo that still lie ahead of us. Implementing
+       ladder captures is somewhat tricky, and encoding the number of turns since a move
+       was played requires modifications to your Go board definition. So if you’re interested
+       in how this can be done, check out our implementation on GitHub.
+           Let’s quickly look at how an AlphaGoEncoder can be initialized, so you can use it to
+       train deep neural networks. You provide a Go board size and a Boolean called
+       use_player_plane that indicates whether to use the 49th feature plane. This is shown
+       in the following listing.
+
+          Listing 13.4     Signature and initialization of your AlphaGo board encoder
+
+       class AlphaGoEncoder(Encoder):
+           def __init__(self, board_size, use_player_plane=False):
+               self.board_width, self.board_height = board_size
+               self.use_player_plane = use_player_plane
+               self.num_planes = 48 + use_player_plane
+
+13.1.3 Training AlphaGo-style policy networks
+       Having network architectures and input features ready, the first step of training policy
+       networks for AlphaGo follows the exact procedure we introduced in chapter 7: speci-
+       fying a board encoder and an agent, loading Go data, and training the agents with this
+       data. Figure 13.4 illustrates the process. The fact that you use slightly more elaborate
+       features and networks doesn’t change this one bit.
+
+          Game state
+
+
+
+
+                                        Board tensor
+
+                                       0   0 0 0 0
+                                                                     Policy network
+                                       0   0 0 0 0
+                                                                                                  Human move
+                                       0   0 1 0 0
+                                                                                                  0   0 0 1 0
+                                       0   0 1 1 0
+                                                                                                  0   0 0 0 0
+                                       0   0 0 0 0
+           Encoder                                                                                0   0 0 0 0
+                                       0   0 0 0 0                                                0   0 0 0 0
+                                       0   0 1 0 1                                                0   0 0 0 0
+                                       0   0 0 1 0
+                                       0   0 0 0 0
+                                       0   0 0 0 0
+
+       Figure 13.4 The supervised training process for AlphaGo’s policy networks is exactly the same as the
+       flow covered in chapters 6 and 7. You replay human game records and reproduce the game states. Each
+       game state is encoded as a tensor (this diagram shows a tensor with only two planes; AlphaGo used 48
+       planes). The training target is a vector the same size as the board, with a 1 where the human actually played.
+274                       CHAPTER 13   AlphaGo: Bringing it all together
+
+
+      To initialize and train AlphaGo’s strong policy network, you first need to instantiate an
+      AlphaGoEncoder, and create two Go data generators for training and testing, just as
+      you did in chapter 7. You find this step on GitHub under examples/alphago/ alphago
+      _policy_sl.py.
+
+        Listing 13.5   Loading data for the first step of training AlphaGo’s policy network
+
+      from dlgo.data.parallel_processor import GoDataProcessor
+      from dlgo.encoders.alphago import AlphaGoEncoder
+      from dlgo.agent.predict import DeepLearningAgent
+      from dlgo.networks.alphago import alphago_model
+
+      from keras.callbacks import ModelCheckpoint
+      import h5py
+
+      rows, cols = 19, 19
+      num_classes = rows * cols
+      num_games = 10000
+
+      encoder = AlphaGoEncoder()
+      processor = GoDataProcessor(encoder=encoder.name())
+      generator = processor.load_go_data('train', num_games, use_generator=True)
+      test_generator = processor.load_go_data('test', num_games,
+      ➥ use_generator=True)
+
+      Next, you can load AlphaGo’s policy network by using the alphago_model function
+      defined earlier in this section and compile this Keras model with categorical cross-
+      entropy and stochastic gradient descent. We call this model alphago_sl_policy to sig-
+      nify that it’s a policy network trained by supervised learning (sl).
+
+        Listing 13.6   Creating an AlphaGo policy network with Keras
+
+      input_shape = (encoder.num_planes, rows, cols)
+      alphago_sl_policy = alphago_model(input_shape, is_policy_net=True)
+
+      alphago_sl_policy.compile('sgd', 'categorical_crossentropy',
+      ➥ metrics=['accuracy'])
+
+      Now all that’s left for this first stage of training is to call fit_generator on this policy
+      network, using both training and test generators as you did in chapter 7. Apart from
+      using a larger network and a more sophisticated encoder, this is precisely what you did
+      in chapters 6 to 8.
+          After training has finished, you can create a DeepLearningAgent from model and
+      encoder and store it for the next two training phases that we discuss next.
+
+        Listing 13.7   Training and persisting a policy network
+
+      epochs = 200
+      batch_size = 128
+      alphago_sl_policy.fit_generator(
+                               Bootstrapping self-play from policy networks                     275
+
+           generator=generator.generate(batch_size, num_classes),
+           epochs=epochs,
+           steps_per_epoch=generator.get_num_samples() / batch_size,
+           validation_data=test_generator.generate(batch_size, num_classes),
+           validation_steps=test_generator.get_num_samples() / batch_size,
+           callbacks=[ModelCheckpoint('alphago_sl_policy_{epoch}.h5')]
+      )
+
+      alphago_sl_agent = DeepLearningAgent(alphago_sl_policy, encoder)
+
+      with h5py.File('alphago_sl_policy.h5', 'w') as sl_agent_out:
+          alphago_sl_agent.serialize(sl_agent_out)
+
+      For the sake of simplicity, in this chapter you don’t need to train fast and strong policy
+      networks separately, as in the original AlphaGo paper. Instead of training a smaller
+      and faster second policy network, you can use alphago_sl_agent as the fast policy. In
+      the next section, you’ll see how to use this agent as a starting point for reinforcement
+      learning, which will lead to a stronger policy network.
+
+13.2 Bootstrapping self-play from policy networks
+      Having trained a relatively strong policy agent with alphago_sl_agent, you can now use
+      this agent to let it play against itself, using the policy gradient algorithm covered in
+      chapter 10. As you’ll see in section 13.5, in DeepMind’s AlphaGo you let different ver-
+      sions of the strong policy network play against the currently strongest version. This pre-
+      vents overfitting and results in overall better performance, but our simple approach
+      of letting alphago_sl_agent play against itself conveys the general idea to use self-play
+      to make a policy agent stronger.
+          For the next training phase, you first load the supervised-learning policy network
+      alphago_sl_agent twice: one version serves as your new reinforcement-learning agent
+      called alphago_rl_agent, and the other as its opponent. This step can be found under
+      examples/alphago/alphago_policy_sl.py on GitHub.
+
+          Listing 13.8   Loading the trained policy network twice to create two self-play opponents
+
+      from dlgo.agent.pg import PolicyAgent
+      from dlgo.agent.predict import load_prediction_agent
+      from dlgo.encoders.alphago import AlphaGoEncoder
+      from dlgo.rl.simulate import experience_simulation
+      import h5py
+
+      encoder = AlphaGoEncoder()
+
+      sl_agent = load_prediction_agent(h5py.File('alphago_sl_policy.h5'))
+      sl_opponent = load_prediction_agent(h5py.File('alphago_sl_policy.h5'))
+
+      alphago_rl_agent = PolicyAgent(sl_agent.model, encoder)
+      opponent = PolicyAgent(sl_opponent.model, encoder)
+
+      Next, you can use these two agents to engage in self-play and store the resulting experi-
+      ence data, for training purposes. This experience data is used to train alphago_rl_agent
+276                       CHAPTER 13   AlphaGo: Bringing it all together
+
+
+      with it. You then store the trained reinforcement-learning policy agent and the experi-
+      ence data acquired through self-play, because you need this data to train AlphaGo’s value
+      network with it as well.
+
+        Listing 13.9   Generating self-play data for your PolicyAgent to learn from
+
+      num_games = 1000
+      experience = experience_simulation(num_games, alphago_rl_agent, opponent)
+
+      alphago_rl_agent.train(experience)
+
+      with h5py.File('alphago_rl_policy.h5', 'w') as rl_agent_out:
+          alphago_rl_agent.serialize(rl_agent_out)
+
+      with h5py.File('alphago_rl_experience.h5', 'w') as exp_out:
+          experience.serialize(exp_out)
+
+      Note that this example uses a utility function called experience_simulation from
+      dlgo.rl.simulate. The implementation can be found on GitHub, but all this function
+      does is set up two agents to engage in self-play for a specified number of games
+      (num_games) and return the experience data as ExperienceCollector, a concept
+      introduced in chapter 9.
+          When AlphaGo entered the stage in 2016, the strongest open source Go bot was
+      Pachi (which you can learn more about in appendix C), ranked around 2 dan amateur
+      level. Simply letting the reinforcement learning agent alphago_rl_agent pick the next
+      move led to an impressive 85% win rate of AlphaGo against Pachi. Convolutional neu-
+      ral networks were used for Go move prediction before, but never fared better than
+      around 10% against Pachi. This shows you the relative strength gain of self-play over
+      purely supervised learning with deep neural networks. If you run your own experi-
+      ments, don’t expect your bots to start out on such a high ranking—it’s unlikely that
+      you have (or can afford) the compute power necessary.
+
+13.3 Deriving a value network from self-play data
+      The third and last step in AlphaGo’s network-training process is to train a value net-
+      work from the same self-play experience data that you just used for alphago_rl_agent. This
+      step looks structurally similar to the last. You first initialize an AlphaGo value network
+      and create a ValueAgent with an AlphaGo board encoder. This training step can also
+      be found in examples/alphago/alphago_value.py on GitHub.
+
+        Listing 13.10 Initializing an AlphaGo value network
+
+      from dlgo.networks.alphago import alphago_model
+      from dlgo.encoders.alphago import AlphaGoEncoder
+      from dlgo.rl import ValueAgent, load_experience
+      import h5py
+
+      rows, cols = 19, 19
+      encoder = AlphaGoEncoder()
+                             Better search with policy and value networks                    277
+
+       input_shape = (encoder.num_planes, rows, cols)
+       alphago_value_network = alphago_model(input_shape)
+
+       alphago_value = ValueAgent(alphago_value_network, encoder)
+
+       You can now pick up the experience data from self-play once again and train your
+       value agent with it, after which you persist the agent just as the other two before.
+
+         Listing 13.11 Training a value network from experience data
+
+       experience = load_experience(h5py.File('alphago_rl_experience.h5', 'r'))
+
+       alphago_value.train(experience)
+
+       with h5py.File('alphago_value.h5', 'w') as value_agent_out:
+           alphago_value.serialize(value_agent_out)
+
+       At this point, if you were to break into the premises of DeepMind’s AlphaGo team
+       (you shouldn’t) and assume team members used Keras in the same way you did to
+       train AlphaGo (they didn’t), then getting your hands on the network parameters for
+       fast policy, strong policy, and value network, you’d have a Go bot that plays at super-
+       human level. That is, provided you know how to use these three deep networks appro-
+       priately in a tree search algorithm. The next section is all about that.
+
+13.4 Better search with policy and value networks
+       Recall from chapter 4 that in pure Monte Carlo tree search applied to the game of
+       Go, you build a tree of game states by using these four steps:
+          1   Select—You traverse the game tree by randomly selecting among children.
+          2   Expand—You add a new node to the tree (a new game state).
+          3   Evaluate—From this state, which is sometimes referred to as a leaf, simulate a
+              game completely randomly.
+          4   Update—After the simulation is completed, update your tree statistics
+              accordingly.
+       Simulating many games will lead to more and more accurate statistics, which you can
+       then use to pick the next move.
+            The AlphaGo system uses a more sophisticated tree-search algorithm, but you’ll
+       still recognize many of its parts. The preceding four steps are still integral to
+       AlphaGo’s MCTS algorithm, but you’ll use deep neural networks in a smart way to
+       evaluate positions, expand nodes, and track statistics. For the rest of the chapter, we’ll
+       show you exactly how and develop a version of AlphaGo’s tree search along the way.
+
+13.4.1 Using neural networks to improve Monte Carlo rollouts
+       Sections 13.1, 13.2, and 13.3 described in detail how to train three neural networks for
+       AlphaGo: fast and strong policies and a value network. How can you use these networks
+278                       CHAPTER 13   AlphaGo: Bringing it all together
+
+
+      to improve Monte Carlo tree search? The first thing that comes to mind is to stop playing
+      games at random and instead use a policy network to guide rollouts. That’s exactly what
+      the fast policy network is for and it explains the name—rollouts need to be fast to carry
+      out many of them.
+          The following listing shows how to greedily select moves from a policy network for
+      a given Go game state. You choose the best possible move until the game is over and
+      return 1 if the current player wins, and –1 otherwise.
+
+        Listing 13.12 Doing rollouts with the fast policy network
+
+      def policy_rollout(game_state, fast_policy):
+          next_player = game_state.next_player()
+          while not game_state.is_over():
+              move_probabilities = fast_policy.predict(game_state)
+              greedy_move = max(move_probabilities)
+              game_state = game_state.apply_move(greedy_move)
+
+          winner = game_state.winner()
+          return 1 if winner == next_player else -1
+
+      Using this rollout strategy is already beneficial in itself, because policy networks are
+      naturally much better at choosing moves than tossing a coin. But you still have a lot of
+      room for improvement.
+          For instance, when you arrive at a leaf node in your tree and need to expand it,
+      instead of randomly selecting a new node for expansion, you can ask the strong policy
+      network for good moves. A policy network gives you a probability distribution over all
+      next moves, and each node can track this probability so that strong moves (according
+      to the policy) are chosen more likely than others. We call these node probabilities
+      prior probabilities, because they give us prior knowledge of the strength of a move
+      before doing any tree search.
+          Finally, here’s how the value network comes into play. You already improved your
+      rollout mechanism by replacing random guesses with a policy network. Nevertheless,
+      at each leaf you compute only the outcome of a single game to estimate how valuable
+      the leaf is. But estimating the value of a position is precisely what you trained the value
+      network to be good at, so you already have a sophisticated guess for that. What
+      AlphaGo does is weigh the outcome of rollouts against the output of the value net-
+      work. If you think about it, that’s similar to the way you make decisions when playing
+      games as a human: you try to look ahead as many moves as realistically possible, but
+      you also take your experience of the game into account. If you can read out a
+      sequence of moves that might be good for you, that can supersede your hunch that
+      the position isn’t that great, and vice versa.
+          Now that you roughly know what each of the three deep neural networks used in
+      AlphaGo are for and how tree search can be improved with them, let’s have a closer
+      look at the details.
+                             Better search with policy and value networks                     279
+
+
+13.4.2 Tree search with a combined value function
+       In chapter 11, you saw action values, also called Q-values, applied to the game of Go.
+       To recap, for a current board state s and a potential next move a, an action value
+       Q(s,a) estimates how good a move a would be in the situation s. You’ll see in a bit how
+       to define Q(s,a); for now, just note that each node in an AlphaGo search tree stores
+       Q-values. Additionally, each node tracks visit counts, meaning how often this node has
+       been traversed by search, as well as prior probabilities P(s,a), or how valuable the strong
+       policy network thinks action a would be from s.
+           Each node in a tree has precisely one parent, but potentially multiple children,
+       which you can encode as Python dictionary-mapping moves to other nodes. With this
+       convention, you can define an AlphaGoNode as follows.
+
+         Listing 13.13 A simple view on a node in an AlphaGo tree
+
+       class AlphaGoNode:
+           def __init__(self, parent, probability):
+               self.parent = parent
+               self.children = {}
+
+                self.visit_count = 0
+                self.q_value = 0
+                self.prior_value = probability
+
+       Let’s say you’re being thrown into an ongoing game, have already built a large tree,
+       and collected visit counts and a good estimate of action values. What you want is to
+       simulate a number of games and track game statistics so that at the end of the simula-
+       tion, you can pick the best move you found. How do you traverse the tree to simulate
+       a game? If you’re in game state s and denote the respective visit count as N(s), you can
+       choose an action as follows:
+
+
+
+
+       This might look a little complicated at first, but you can break down this equation:
+           The argmax notation means that you take the argument a for which the for-
+             mula Q(s,a) + P(s,a) / (1 + N(s,a)) is maximized.
+           The term you maximize is composed of two parts, the Q-value and prior proba-
+            bilities normalized by visit counts.
+           In the beginning, visit counts are zeros, which means you give equal weight to
+            Q-value and prior probability by maximizing over Q(s,a) + P(s,a).
+           If visit counts become very large, the term P(s,a) / (1 + N(s,a)) becomes negligi-
+            ble, which effectively leaves you with Q(s,a).
+           We call this utility function u(s,a) = P(s,a) / (1 + N(s,a)). In the next section,
+            you’ll slightly modify u(s,a), but this version has all the components you need to
+            reason about it. With this notation, you can also write a' = argmaxaQ(s,a) +
+            u(s,a) for move selection.
+280                                 CHAPTER 13   AlphaGo: Bringing it all together
+
+
+      To summarize, you select actions by weighing prior probabilities against Q-values. As
+      you traverse the tree, accumulate visit counts, and get better estimates of Q, you slowly
+      forget about your prior estimation and put more and more trust in Q-values. You could
+      also say that you rely less on prior knowledge and explore more. This might be analo-
+      gous to your own game-play experience. Let’s say you play your favorite strategy board
+      game all night. At the beginning of the night, you bring all your prior experience to
+      the table, but as the night progresses, you (hopefully) try new things and update your
+      beliefs about what works and what doesn’t.
+          So this is how AlphaGo selects moves from an existing tree, but how about expanding
+      the tree if you’ve reached a leaf l? See figure 13.5. First, you compute the predictions
+      of the strong policy network P(l) and store them as prior probabilities for each child of
+      l. Then you evaluate the leaf node by combining policy rollouts and value network as follows:
+
+
+
+      In this equation, value(l) is the result of your value network for l, rollout(l) denotes
+      the game result of a fast policy rollout from l, and  is a value between 0 and 1, which
+      you will set to 0.5 by default.
+
+
+
+
+                                Board to evaluate
+
+
+
+
+         Fast policy network                            Value network
+
+
+                                                                              Figure 13.5 To evaluate possible
+                                                                              board positions, AlphaGo combines
+                                                                              two independent evaluations. First, it
+                                                                              feeds the board position to its value
+                                                                              network, which directly returns an
+                                                             +0.7
+                                                                              estimated chance of winning. Second,
+                                                                              it uses the fast policy network to
+                                                    Value network estimates   complete the game from that position
+                                                      chances of winning.     and observes who won. The evaluation
+      Use the fast policy network
+       to pick moves. Finish the                                              used in the tree search is a weighted
+       game and see who wins.                                                 sum of those two parts.
+                             Better search with policy and value networks                     281
+
+
+       Taking a step back, keep in mind that you want to simulate a total of n games with tree
+       search to pick a move at the end. To make this work, you need to update visit counts
+       and Q-values at the end of the simulations. Visit counts are easy; you increment the
+       count of a node by 1 if it has been traversed by search. To update Q-values, you sum
+       up V(l) for all visited leaf nodes l and divide by visit counts:
+
+
+
+
+       Here you sum up over all n simulations and add the leaf node value of the ith simula-
+       tion, if that simulation traversed the node corresponding to (s,a). To summarize this
+       whole process, let’s look at how you modified the four-step tree-search process from
+       chapter 4:
+          1   Select—You traverse the game tree by choosing actions that maximize Q(s,a) +
+              u(s,a).
+          2   Expand—When expanding a new leaf, you ask the strong policy network once
+              for prior probabilities to be stored for each child.
+          3   Evaluate—At the end of a simulation, a leaf node is evaluated by averaging the
+              output of the value network with the outcome of a rollout that uses the fast policy.
+          4   Update—After all simulations are completed, you update visit counts and Q-values
+              traversed in simulations.
+       The one thing we haven’t discussed yet is how to pick a move to play after the simula-
+       tions have finished. That’s simple: you pick the most visited node! This might even
+       seem a little too simplistic, but keep in mind that nodes get more and more visits over
+       time as their Q-values improve. After you go through enough simulations, the node
+       visit count will give you a great indication of a move’s relative worth.
+
+13.4.3 Implementing AlphaGo’s search algorithm
+       Having discussed how AlphaGo uses neural networks in combination with tree search,
+       let’s go ahead and implement this algorithm in Python. Your goal is to create an Agent
+       that has a select_move method as specified by the AlphaGo methodology. The code
+       for this section can be found under dlgo/agent/alphago.py on GitHub.
+            You start with the full definition of an AlphaGo tree node, which you already
+       sketched in the preceding section. An AlphaGoNode has a parent and children repre-
+       sented as a dictionary of moves to other nodes. A node also comes with a visit
+       _count, a q_value, and a prior_value. Additionally, you store the utility function
+       u_value of this node.
+
+         Listing 13.14 Defining an AlphaGo tree node in Python
+
+       import numpy as np
+       from dlgo.agent.base import Agent
+       from dlgo.goboard_fast import Move
+282                               CHAPTER 13   AlphaGo: Bringing it all together
+
+         from dlgo import kerasutil
+         import operator
+
+         class AlphaGoNode:
+             def __init__(self, parent=None, probability=1.0):
+                 self.parent = parent                                              Tree nodes have one parent
+                 self.children = {}                                                and potentially many children.
+    A node is
+   initialized          self.visit_count = 0
+ with a prior           self.q_value = 0
+ probability.           self.prior_value = probability               The utility function will be
+                        self.u_value = probability                   updated during search.
+
+         Such a node will be used by the tree-search algorithm in three places:
+                 1    select_child—Traversing the tree in a simulation, you select children of a
+                      node according to argmaxaQ(s,a) + u(s,a); you pick the action maximizing the
+                      sum of Q-value and utility function.
+                 2    expand_children—At a leaf node, you’ll ask the strong policy to evaluate all
+                      legal moves from this position and add new AlphaGoNode instances for each one
+                      of them.
+                 3    update_values—Finally, after completing all simulations, you update visit
+                      _count, q_value, and u_value accordingly.
+         The first two of these methods are straightforward, as shown in the following listing.
+
+             Listing 13.15 Selecting an AlphaGo child by maximizing Q-value
+
+         class AlphaGoNode():
+         ...
+
+                     def select_child(self):
+                         return max(self.children.items(),
+                                    key=lambda child: child[1].q_value + \
+                                    child[1].u_value)
+
+                     def expand_children(self, moves, probabilities):
+                         for move, prob in zip(moves, probabilities):
+                             if move not in self.children:
+                                 self.children[move] = AlphaGoNode(probability=prob)
+
+         The third method to update the summary statistics of the AlphaGo node is a little
+         more intricate. First of all, you use a slightly more sophisticated version of the utility
+         function:
+
+
+
+
+         Compared to the version introduced in the preceding section, this utility has two
+         extra terms. The first term cu, which we’ll call c_u in code, scales utility by a fixed con-
+         stant for all nodes, which we set to 5 by default. The second term further scales utility
+                                  Better search with policy and value networks                            283
+
+
+          by the square root of the parent’s visit count (you denote the parent of the node in
+          question by Np). This leads to higher utility of nodes whose parents have been visited
+          more frequently.
+
+               Listing 13.16 Updating visit counts, Q-value, and utility of an AlphaGo node
+
+          class AlphaGoNode():
+          ...
+
+                def update_values(self, leaf_value):                             You update parents first to
+Increment           if self.parent is not None:                                  ensure that you traverse the
+   the visit            self.parent.update_values(leaf_value)                    tree from top to bottom.
+  count for
+ this node.          self.visit_count += 1                                          Add the specified leaf value
+                                                                                    to the Q-value, normalized
+                     self.q_value += leaf_value / self.visit_count                  by visit count.
+
+                     if self.parent is not None:
+  Update utility         c_u = 5
+   with current          self.u_value = c_u * np.sqrt(self.parent.visit_count) \
+   visit counts.             * self.prior_value / (1 + self.visit_count)
+
+          This completes the definition of AlphaGoNode. You can now use this tree structure in
+          the search algorithm used in AlphaGo. The class AlphaGoMCTS that you’ll be imple-
+          menting is an Agent and is initialized with multiple arguments. First, you provide this
+          agent with a fast and strong policy and a value network. Second, you need to specify
+          AlphaGo-specific parameters for rollouts and evaluation:
+                lambda_value—This is the  value you use to weigh rollouts and value function
+                 against each other: V(l) = . value(l) + (1 – ) . rollout(l).
+                num_simulations—This value specifies how many simulations will be run in the
+                 selection process of a move.
+                depth—With this parameter, you tell the algorithm how many moves per simu-
+                 lation to look ahead (you specify the search depth).
+                rollout_limit—When determining a leaf value, you run a policy rollout
+                 rollout(l). You use the parameter rollout_limit to tell AlphaGo how many
+                 moves to roll out before judging the outcome.
+
+               Listing 13.17 Initializing an AlphaGoMCTS Go playing agent
+
+          class AlphaGoMCTS(Agent):
+              def __init__(self, policy_agent, fast_policy_agent, value_agent,
+                           lambda_value=0.5, num_simulations=1000,
+                           depth=50, rollout_limit=100):
+                  self.policy = policy_agent
+                  self.rollout_policy = fast_policy_agent
+                  self.value = value_agent
+
+                     self.lambda_value = lambda_value
+284                               CHAPTER 13   AlphaGo: Bringing it all together
+
+                       self.num_simulations = num_simulations
+                       self.depth = depth
+                       self.rollout_limit = rollout_limit
+                       self.root = AlphaGoNode()
+
+            It’s now time to implement the select_move method of this new Agent, which does
+            pretty much all the heavy lifting in this algorithm. We sketched AlphaGo’s tree-search
+            procedure in the preceding section, but let’s go through the steps one more time:
+                 When you want to play a move, the first thing you do is to run num_simulations
+                    simulations on your game tree.
+                 In each simulation, you carry out look-ahead search until the specified depth is
+                    reached.
+                   If a node doesn’t have any children, expand the tree by adding new AlphaGoNode
+                    for each legal move, using the strong policy network for prior probabilities.
+                   If a node does have children, select one by choosing the move that maximizes
+                    Q-value plus utility.
+                   Play the move used in this simulation on the Go board.
+                   When the depth is reached, evaluate this leaf node by computing the combined
+                    value function from the value network and a policy rollout.
+                   Update all AlphaGo nodes with the leaf values from simulations.
+            This process is precisely what you’ll implement in select_move. Note that this method
+            uses two other utility methods that we’ll discuss later: policy_probabilities and
+            policy_rollout.
+
+               Listing 13.18 The main method in AlphaGo’s tree-search process
+
+            class AlphaGoMCTS(Agent):
+            ...
+                                                                                   From the current state,
+               def select_move(self, game_state):                            play out a number of
+                     for simulation in range(self.num_simulations):          simulations.
+  If the current         current_state = game_state
+   node doesn’t          node = self.root                         Play moves until the
+       have any          for depth in range(self.depth):          specified depth is reached.
+      children...            if not node.children:
+                                 if current_state.is_over():
+                                                                             ...expand them with
+                                     break                                   probabilities from the
+                                 moves, probabilities =                      strong policy.
+                  self.policy_probabilities(current_state)
+                                 node.expand_children(moves, probabilities)
+                                                                                        Compute the
+                                 move, node = node.select_child()
+              If there are                                                              output of the
+                                 current_state = current_state.apply_move(move)         value network
+        children, you can
+      select one and play                                                               and a rollout by
+                             value = self.value.predict(current_state)                  the fast policy.
+       the corresponding     rollout = self.policy_rollout(current_state)
+                    move.
+                              Better search with policy and value networks                               285
+
+                    weighted_value = (1 - self.lambda_value) * value + \
+Update values for       self.lambda_value * rollout
+ this node in the                                                                 Determine the combined
+  backup phase.     node.update_values(weighted_value)                            value function.
+
+      You might have noticed at this point that although you ran all simulations, you still
+      haven’t played any move. You do so by playing the most visited node, after which the
+      only thing left to do is set a new root node accordingly and return the suggested
+      move.
+
+         Listing 13.19 Selecting the most visited node and updating the tree’s root node
+
+      class AlphaGoMCTS(Agent):
+      ...
+          def select_move(self, game_state):
+                                                                                          Pick the most
+          ...
+                                                                                          visited child of
+                                                                                          the root as the
+                move = max(self.root.children, key=lambda move:                           next move.
+                           self.root.children.get(move).visit_count)
+
+                self.root = AlphaGoNode()                                If the picked move is a child, set
+                if move in self.root.children:                           the new root to this child node.
+                    self.root = self.root.children[move]
+                    self.root.parent = None
+
+                return move
+
+      This already completes the main process of AlphaGo’s tree search, so let’s have a look
+      at the two utility methods we left out earlier. policy_probabilities, used in node
+      expansion, computes predictions of the strong policy network, restricts these predic-
+      tions to legal moves, and then normalizes the remaining predictions. The method
+      returns both legal moves and their normalized policy network predictions.
+
+         Listing 13.20 Computing normalized strong policy values for legal moves on the board
+
+      class AlphaGoMCTS(Agent):
+      ...
+
+         def policy_probabilities(self, game_state):
+             encoder = self.policy._encoder
+             outputs = self.policy.predict(game_state)
+             legal_moves = game_state.legal_moves()
+             if not legal_moves:
+                 return [], []
+             encoded_points = [encoder.encode_point(move.point) for move in
+      ➥ legal_moves if move.point]
+             legal_outputs = outputs[encoded_points]
+             normalized_outputs = legal_outputs / np.sum(legal_outputs)
+             return legal_moves, normalized_outputs
+286                       CHAPTER 13   AlphaGo: Bringing it all together
+
+
+      The last helper method you need is policy_rollout to compute the game result of a
+      rollout using the fast policy. All this method does is greedily select the strongest move
+      according to the fast policy until the rollout limit is reached, and then see who won.
+      You return 1 if the player to move next won, –1 if the other player won, and 0 if no
+      result has been reached.
+
+        Listing 13.21 Playing until the rollout_limit is reached
+
+      class AlphaGoMCTS(Agent):
+      ...
+
+         def policy_rollout(self, game_state):
+             for step in range(self.rollout_limit):
+                 if game_state.is_over():
+                     break
+                 move_probabilities = self.rollout_policy.predict(game_state)
+                 encoder = self.rollout_policy.encoder
+                 valid_moves = [m for idx, m in enumerate(move_probabilities)
+                                if Move(encoder.decode_point_index(idx)) in
+      ➥ game_state.legal_moves()]
+                 max_index, max_value = max(enumerate(valid_moves),
+      ➥ key=operator.itemgetter(1))
+                 max_point = encoder.decode_point_index(max_index)
+                 greedy_move = Move(max_point)
+                 if greedy_move in game_state.legal_moves():
+                     game_state = game_state.apply_move(greedy_move)
+
+               next_player = game_state.next_player
+               winner = game_state.winner()
+               if winner is not None:
+                   return 1 if winner == next_player else -1
+               else:
+                   return 0
+
+      With all the work you put into developing the Agent framework and implementing an
+      AlphaGo agent, you can now use an AlphaGoMCTS instance to play games easily.
+
+        Listing 13.22 Initializing an AlphaGo agent with three deep neural networks
+
+      from dlgo.agent import load_prediction_agent, load_policy_agent, AlphaGoMCTS
+      from dlgo.rl import load_value_agent
+      import h5py
+
+      fast_policy = load_prediction_agent(h5py.File('alphago_sl_policy.h5', 'r'))
+      strong_policy = load_policy_agent(h5py.File('alphago_rl_policy.h5', 'r'))
+      value = load_value_agent(h5py.File('alphago_value.h5', 'r'))
+
+      alphago = AlphaGoMCTS(strong_policy, fast_policy, value)
+
+      This agent can be used in the exact same way as all the other agents you’ve developed
+      in chapters 7 to 12. In particular, you can register HTTP and GTP frontends for this
+                        Practical considerations for training your own AlphaGo                  287
+
+
+      agent, as you did in chapter 8. This makes it possible to play against your AlphaGo bot,
+      let other bots play against it, or even register and run it on an online Go server (such
+      as OGS, as shown in appendix E).
+
+13.5 Practical considerations for training your own AlphaGo
+      In the preceding section, you developed a rudimentary version of the tree-search algo-
+      rithm used in AlphaGo. This algorithm can lead to a superhuman level of Go game
+      play, but you need to read the fine print to get there. You need to not only ensure that
+      you do a good job at training all three deep neural networks used in AlphaGo, but
+      also ensure that the simulations in tree search are run fast enough, so you don’t have
+      to wait hours on end for AlphaGo to suggest the next move. Here are a few pointers
+      for you to make the most of it:
+          The first step of training, supervised learning of policy networks, was run on a
+             corpus of 160,000 games from KGS, translating into about 30 million game
+             states. In total, DeepMind’s AlphaGo team computed 340 million training steps.
+            The good news is that you have access to the exact same data set; DeepMind
+             used the KGS training set we introduced in chapter 7 as well. In principle, noth-
+             ing stops you from running the same number of training steps. The bad news is
+             that even if you have a state-of-the-art GPU, the training process may take many
+             months, if not years.
+            The AlphaGo team addressed this issue by distributing training across 50 GPUs,
+             reducing training time to three weeks. This is unlikely an option for you, partic-
+             ularly because we haven’t discussed how to train deep networks in a distributed
+             way.
+            What you can do to come up with satisfying results is scale down each part of
+             the equation. Use one of the board encoders from chapter 7 or 8 and use much
+             smaller networks than the AlphaGo policy and value networks introduced in
+             this chapter. Also, start with a small training set first, so you get a feeling for the
+             training process.
+            In self-play, DeepMind generated 30 million distinct positions. This is vastly more
+             than you can realistically hope to create. As a rule of thumb, try to generate as
+             many self-play positions as human game positions from supervised learning.
+            If you simply take the large networks laid out in this chapter and train them on
+             very little data, you’ll likely end up worse than running a smaller network on
+             more data.
+            The fast policy network is used frequently in rollouts, so to speed up tree
+             search, make sure your fast policy is really small in the beginning, such as the
+             networks you used in chapter 6.
+            The tree-search algorithm you implemented in the preceding section computes
+             simulations sequentially. To speed up the process, DeepMind parallelized search
+             and used a total of 40 search threads. In this parallel version, multiple GPUs
+288                       CHAPTER 13   AlphaGo: Bringing it all together
+
+
+           were used to evaluate deep networks in parallel, and multiple CPUs were used
+           to carry out the other parts of the tree search.
+          Running tree search on multiple CPUs is feasible in principle (recall that you
+           used multithreading for data preparation in chapter 7 as well), but is a little too
+           involved to cover here.
+          What you can do to improve the game-play experience, trading speed for
+           strength, is to reduce the number of simulations run and the search depth used
+           in search. This won’t lead to superhuman performance, but at least the system
+           becomes playable.
+      As you can see from these points, although the method of combining supervised and
+      reinforcement learning with tree search in this novel way was an impressive feat, the
+      engineering effort that went into scaling network training, evaluation, and tree search
+      deserves its fair share of the credit in building the first Go bot to play better than
+      top professionals.
+          In the last chapter, you’ll see the next development stage of the AlphaGo system. It
+      not only skips the supervised learning from human game records, but plays even stron-
+      ger than the original AlphaGo system implemented in this chapter.
+
+13.6 Summary
+          To power an AlphaGo system, you have to train three deep neural networks: two
+             policy networks and a value network.
+            The fast policy network is trained from human game-play data and has to be
+             quick enough to run many rollouts in AlphaGo’s tree-search algorithm. The
+             outcome of rollouts is used to evaluate leaf positions.
+            The strong policy network is first trained on human data and then improved
+             with self-play, using the policy gradient algorithm. You use this network in
+             AlphaGo to compute prior probabilities for node selection.
+            The value network is trained on experience data generated from self-play and
+             used for position evaluation for leaf nodes, together with policy rollouts.
+            Selecting a move with AlphaGo means generating numerous simulations, tra-
+             versing the game tree. After the simulation step is completed, the most visited
+             node is selected.
+            In the simulation, nodes are selected by maximizing Q-values plus utility.
+            When a leaf is reached, a node gets expanded by using the strong policy for prior
+             probabilities.
+            A leaf node is evaluated by a combined value function, mixing the output of the
+             value network with the outcome of a fast policy rollout.
+            In the backup phase of the algorithm, visit counts, Q-values, and utility values
+             receive updates according to the chosen actions.
