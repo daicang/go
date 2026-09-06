@@ -1,0 +1,44 @@
+[project]
+name = "dlgo"
+version = "0.2"
+description = "Deep Learning and the Game of Go"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+# Core: the Go engine, MCTS, minimax, GTP, SGF. Pure Python + numpy.
+dependencies = [
+    "numpy",
+    # Python 2/3 compat shim used by gosgf, corpora, and data. Removable once
+    # those modules drop their `six` imports.
+    "six",
+]
+
+[project.optional-dependencies]
+# Neural networks. Installed only when working on the PyTorch port.
+ml = [
+    "torch",
+    "h5py",
+]
+# Web demo.
+web = [
+    "flask",
+    "flask-cors",
+]
+
+[project.urls]
+Homepage = "http://github.com/maxpumperla/deep_learning_and_the_game_of_go"
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["dlgo*"]
+
+[tool.pytest.ini_options]
+python_files = ["*_test.py"]

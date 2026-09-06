@@ -1,58 +1,126 @@
-# tag::train_generator_imports[]
+"""Train a move-prediction network on KGS games, streaming from disk (chapter 7).
+
+PyTorch port of the book's Keras original, which this file replaces.
+
+NOTE: the first run downloads the KGS game archives (gigabytes) into `data/`
+and encodes them, which takes a long time. Both steps cache, so later runs are
+much faster.
+
+Keras' fit_generator() has no PyTorch equivalent, so the loop is written out.
+Three things it used to hide:
+
+  * DataGenerator.generate() yields batches forever -- it is a `while True`
+    around the files. Nothing signals the end of an epoch, which is why Keras
+    needed `steps_per_epoch`; here we count batches ourselves.
+  * The ModelCheckpoint callback becomes an explicit serialize() call.
+  * Batches arrive as numpy arrays, so each one is converted to tensors and
+    moved to the training device by hand.
+"""
+
+from pathlib import Path
+
+import h5py
+import torch
+import torch.nn as nn
+
+from dlgo.agent.predict import DeepLearningAgent
 from dlgo.data.parallel_processor import GoDataProcessor
 from dlgo.encoders.oneplane import OnePlaneEncoder
+from dlgo import torchutil
 
-from dlgo.networks import small
-from keras.models import Sequential
-from keras.layers.core import Dense
-from keras.callbacks import ModelCheckpoint  # <1>
+BOARD_SIZE = 19
+NUM_GAMES = 100
+NETWORK = 'small'
+EPOCHS = 5
+BATCH_SIZE = 128
+LEARNING_RATE = 0.01  # Keras' SGD default.
 
-# <1> With model checkpoints we can store progress for time-consuming experiments
-# end::train_generator_imports[]
+CHECKPOINT_DIR = Path(__file__).resolve().parent.parent / 'checkpoints'
 
-# tag::train_generator_generator[]
-go_board_rows, go_board_cols = 19, 19
-num_classes = go_board_rows * go_board_cols
-num_games = 100
 
-encoder = OnePlaneEncoder((go_board_rows, go_board_cols))  # <1>
+def pick_device():
+    """`mps` is the Apple GPU; the Neural Engine is not reachable from PyTorch."""
+    if torch.backends.mps.is_available():
+        return torch.device('mps')
+    if torch.cuda.is_available():
+        return torch.device('cuda')
+    return torch.device('cpu')
 
-processor = GoDataProcessor(encoder=encoder.name())  # <2>
 
-generator = processor.load_go_data('train', num_games, use_generator=True)  # <3>
-test_generator = processor.load_go_data('test', num_games, use_generator=True)
+def run_epoch(model, batches, steps, optimizer, loss_fn, device):
+    """One pass of `steps` batches pulled from an endless generator."""
+    model.train()
+    total_loss = 0.0
+    for _ in range(steps):
+        x, y = next(batches)
+        boards = torch.from_numpy(x).to(device)
+        # Labels are already class indices; CrossEntropyLoss wants exactly that.
+        moves = torch.from_numpy(y).to(device)
 
-# <1> First we create an encoder of board size.
-# <2> Then we initialize a Go Data processor with it.
-# <3> From the processor we create two data generators, for training and testing.
-# end::train_generator_generator[]
+        optimizer.zero_grad()
+        loss = loss_fn(model(boards), moves)
+        loss.backward()
+        optimizer.step()
+        total_loss += loss.item()
+    return total_loss / steps
 
-# tag::train_generator_model[]
-input_shape = (encoder.num_planes, go_board_rows, go_board_cols)
-network_layers = small.layers(input_shape)
-model = Sequential()
-for layer in network_layers:
-    model.add(layer)
-model.add(Dense(num_classes, activation='softmax'))
-model.compile(loss='categorical_crossentropy', optimizer='sgd', metrics=['accuracy'])
-# end::train_generator_model[]
 
-# tag::train_generator_fit[]
-epochs = 5
-batch_size = 128
-model.fit_generator(generator=generator.generate(batch_size, num_classes),  # <1>
-                    epochs=epochs,
-                    steps_per_epoch=generator.get_num_samples() / batch_size,  # <2>
-                    validation_data=test_generator.generate(batch_size, num_classes),  # <3>
-                    validation_steps=test_generator.get_num_samples() / batch_size,  # <4>
-                    callbacks=[ModelCheckpoint('../checkpoints/small_model_epoch_{epoch}.h5')])  # <5>
+def evaluate(model, batches, steps, loss_fn, device):
+    model.eval()
+    total_loss, correct, seen = 0.0, 0, 0
+    with torch.no_grad():
+        for _ in range(steps):
+            x, y = next(batches)
+            boards = torch.from_numpy(x).to(device)
+            moves = torch.from_numpy(y).to(device)
+            logits = model(boards)
+            total_loss += loss_fn(logits, moves).item()
+            correct += (logits.argmax(dim=1) == moves).sum().item()
+            seen += moves.numel()
+    return total_loss / steps, correct / seen
 
-model.evaluate_generator(generator=test_generator.generate(batch_size, num_classes),
-                         steps=test_generator.get_num_samples() / batch_size)  # <6>
-# <1> We specify a training data generator for our batch size...
-# <2> ... and how many training steps per epoch we execute.
-# <3> An additional generator is used for validation...
-# <4> ... which also needs a number of steps.
-# <5> After each epoch we persist a checkpoint of the model.
-# <6> For evaluation we also speficy a generator and the number of steps.
-# end::train_generator_fit[]
+
+def main():
+    device = pick_device()
+    encoder = OnePlaneEncoder((BOARD_SIZE, BOARD_SIZE))
+    processor = GoDataProcessor(encoder=encoder.name())
+
+    generator = processor.load_go_data('train', NUM_GAMES, use_generator=True)
+    test_generator = processor.load_go_data('test', NUM_GAMES, use_generator=True)
+
+    model = torchutil.build_network(
+        NETWORK, encoder.shape(), encoder.num_points()).to(device)
+    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE)
+    loss_fn = nn.CrossEntropyLoss()
+
+    # generate() never stops, so an "epoch" is however many batches cover the
+    # data once. This is what Keras called steps_per_epoch.
+    train_steps = generator.get_num_samples() // BATCH_SIZE
+    test_steps = test_generator.get_num_samples() // BATCH_SIZE
+    train_batches = generator.generate(BATCH_SIZE)
+    test_batches = test_generator.generate(BATCH_SIZE)
+
+    print(f'device: {device}  network: {NETWORK}  '
+          f'{train_steps} train / {test_steps} test batches per epoch')
+
+    CHECKPOINT_DIR.mkdir(exist_ok=True)
+    for epoch in range(1, EPOCHS + 1):
+        train_loss = run_epoch(
+            model, train_batches, train_steps, optimizer, loss_fn, device)
+        test_loss, test_acc = evaluate(
+            model, test_batches, test_steps, loss_fn, device)
+        print(f'epoch {epoch}/{EPOCHS}  train loss {train_loss:.5f}  '
+              f'test loss {test_loss:.5f}  accuracy {test_acc:.4f}')
+
+        # What ModelCheckpoint used to do. Saving the agent rather than bare
+        # weights keeps the encoder name with the model, so the checkpoint can
+        # be loaded and played directly.
+        checkpoint = CHECKPOINT_DIR / f'{NETWORK}_model_epoch_{epoch}.h5'
+        with h5py.File(checkpoint, 'w') as f:
+            DeepLearningAgent(model, encoder, NETWORK).serialize(f)
+
+    print(f'random-guess accuracy for reference: {1 / encoder.num_points():.5f}')
+
+
+if __name__ == '__main__':
+    main()

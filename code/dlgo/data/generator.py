@@ -1,7 +1,6 @@
 # tag::data_generator[]
 import glob
 import numpy as np
-from keras.utils import to_categorical
 
 
 class DataGenerator:
@@ -11,12 +10,12 @@ class DataGenerator:
         self.files = set(file_name for file_name, index in samples)  # <1>
         self.num_samples = None
 
-    def get_num_samples(self, batch_size=128, num_classes=19 * 19):  # <2>
+    def get_num_samples(self, batch_size=128):  # <2>
         if self.num_samples is not None:
             return self.num_samples
         else:
             self.num_samples = 0
-            for X, y in self._generate(batch_size=batch_size, num_classes=num_classes):
+            for X, y in self._generate(batch_size=batch_size):
                 self.num_samples += X.shape[0]
             return self.num_samples
 # <1> Our generator has access to a set of files that we sampled earlier.
@@ -24,7 +23,7 @@ class DataGenerator:
 # end::data_generator[]
 
 # tag::private_generate[]
-    def _generate(self, batch_size, num_classes):
+    def _generate(self, batch_size):
         for zip_file_name in self.files:
             file_name = zip_file_name.replace('.tar.gz', '') + 'train'
             base = self.data_directory + '/' + file_name + '_features_*.npy'
@@ -33,7 +32,9 @@ class DataGenerator:
                 x = np.load(feature_file)
                 y = np.load(label_file)
                 x = x.astype('float32')
-                y = to_categorical(y.astype(int), num_classes)
+                # Integer class indices, which is what the labels already
+                # are on disk and what nn.CrossEntropyLoss expects.
+                y = y.astype('int64')
                 while x.shape[0] >= batch_size:
                     x_batch, x = x[:batch_size], x[batch_size:]
                     y_batch, y = y[:batch_size], y[batch_size:]
@@ -43,8 +44,8 @@ class DataGenerator:
 # end::private_generate[]
 
 # tag::generate[]
-    def generate(self, batch_size=128, num_classes=19 * 19):
+    def generate(self, batch_size=128):
         while True:
-            for item in self._generate(batch_size, num_classes):
+            for item in self._generate(batch_size):
                 yield item
 # end::generate[]

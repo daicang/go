@@ -8,7 +8,6 @@ import glob
 import shutil
 
 import numpy as np
-from keras.utils import to_categorical
 # end::base_imports[]
 
 # tag::dlgo_imports[]
@@ -168,7 +167,7 @@ class GoDataProcessor:
                 x = np.load(feature_file)
                 y = np.load(label_file)
                 x = x.astype('float32')
-                y = to_categorical(y.astype(int), 19 * 19)
+                y = y.astype('int64')  # class indices, not one-hot
                 feature_list.append(x)
                 label_list.append(y)
         features = np.concatenate(feature_list, axis=0)

@@ -11,7 +11,7 @@ from six.moves import range
 
 class Sampler:
     """Sample training and test data from zipped sgf files such that test data is kept stable."""
-    def __init__(self, data_dir='data', num_test_games=100, cap_year=2015, seed=1337):
+    def __init__(self, data_dir='data', num_test_games=100, cap_year=2019, seed=1337):
         self.data_dir = data_dir
         self.num_test_games = num_test_games
         self.test_games = []
@@ -56,7 +56,7 @@ class Sampler:
         return list(sample_set)
 
     def draw_training_games(self):
-        """Get list of all non-test games, that are no later than dec 2014
+        """Get list of all non-test games, that are no later than dec 2019
         Ignore games after cap_year to keep training data stable
         """
         index = KGSIndex(data_directory=self.data_dir)

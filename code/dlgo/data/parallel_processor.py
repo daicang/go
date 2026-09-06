@@ -9,7 +9,6 @@ import shutil
 import numpy as np
 import multiprocessing
 from os import sys
-from keras.utils import to_categorical
 
 from dlgo.gosgf import Sgf_game
 from dlgo.goboard_fast import Board, GameState, Move
@@ -135,7 +134,7 @@ class GoDataProcessor:
                 x = np.load(feature_file)
                 y = np.load(label_file)
                 x = x.astype('float32')
-                y = to_categorical(y.astype(int), 19 * 19)
+                y = y.astype('int64')  # class indices, not one-hot
                 feature_list.append(x)
                 label_list.append(y)
 
